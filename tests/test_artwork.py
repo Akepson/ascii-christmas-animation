@@ -18,6 +18,21 @@ def test_christmas_artwork_has_requested_size_and_is_reproducible():
     assert len(np.unique(np.asarray(first).reshape(-1, 3), axis=0)) > 20
 
 
+def test_moonlit_window_view_is_present_in_the_artwork():
+    artwork = np.asarray(create_christmas_artwork())
+    moon_pixel = artwork[432 + 176, 492]
+
+    assert int(moon_pixel.mean()) > 170
+
+
+def test_head_can_be_rendered_as_an_independent_layer():
+    with_head = create_christmas_artwork((360, 640), head_visible=True)
+    without_head = create_christmas_artwork((360, 640), head_visible=False)
+
+    assert with_head.size == without_head.size
+    assert with_head.tobytes() != without_head.tobytes()
+
+
 def test_christmas_tree_keeps_a_clear_green_contrast():
     artwork = create_christmas_artwork(seed=10)
     tree_pixel = np.asarray(artwork)[832, 875]
