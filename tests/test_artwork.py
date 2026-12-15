@@ -33,6 +33,14 @@ def test_head_can_be_rendered_as_an_independent_layer():
     assert with_head.tobytes() != without_head.tobytes()
 
 
+def test_tail_can_be_rendered_as_an_independent_layer():
+    with_tail = create_christmas_artwork((360, 640), tail_visible=True)
+    without_tail = create_christmas_artwork((360, 640), tail_visible=False)
+
+    assert with_tail.size == without_tail.size
+    assert with_tail.tobytes() != without_tail.tobytes()
+
+
 def test_christmas_tree_keeps_a_clear_green_contrast():
     artwork = create_christmas_artwork(seed=10)
     tree_pixel = np.asarray(artwork)[832, 875]
