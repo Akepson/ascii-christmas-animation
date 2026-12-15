@@ -17,12 +17,14 @@ The project is built incrementally. Each phase should be testable before the nex
 - [x] Add seeded randomness so tests and renders can be reproduced
 - [x] Handle empty target sets, transparent pixels and invalid parameters
 
-## Phase 3 — Scene composition and code panel (in progress)
+## Phase 3 — Scene composition and artwork (in progress)
 
 - [x] Define the vertical 9:16 canvas and two-panel scene layout
 - [x] Compose an upper visual region and lower code-editor region
 - [x] Render Python source with syntax colours, line numbers and a blinking caret
-- [ ] Build the cat and Christmas-tree composition
+- [x] Create a deterministic cat-and-Christmas-tree illustration in Pillow
+- [x] Convert the generated illustration into ASCII glyph artwork
+- [ ] Refine the illustration against the reference composition
 - [ ] Add eye states and small heart elements where appropriate
 - [ ] Connect sampled image targets to the scene's particle reveal
 
