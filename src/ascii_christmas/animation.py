@@ -13,14 +13,12 @@ from ascii_christmas.artwork import (
     create_christmas_artwork,
     render_ascii_christmas_artwork,
 )
-from ascii_christmas.code_panel import render_code_panel
 from ascii_christmas.effects import CRTConfig, CRTProcessor
 from ascii_christmas.particle_engine import (
     create_particle_state,
     sample_image_targets,
     step_particles,
 )
-from ascii_christmas.scene import calculate_scene_layout, compose_vertical_scene
 
 RGBColor = tuple[int, int, int]
 
@@ -32,8 +30,6 @@ class AnimationConfig:
     canvas_size: tuple[int, int] = (1080, 1920)
     fps: int = 30
     duration_seconds: float = 18.0
-    visual_fraction: float = 0.55
-    divider_height: int = 3
     particle_count: int = 2600
     ascii_columns: int = 150
     ascii_font_size: int = 10
@@ -49,10 +45,6 @@ class AnimationConfig:
             raise ValueError("fps must be greater than zero")
         if not math.isfinite(self.duration_seconds) or self.duration_seconds <= 0:
             raise ValueError("duration_seconds must be finite and greater than zero")
-        if not 0.1 <= self.visual_fraction <= 0.9:
-            raise ValueError("visual_fraction must be between 0.1 and 0.9")
-        if self.divider_height < 0:
-            raise ValueError("divider_height cannot be negative")
         if self.particle_count < 0:
             raise ValueError("particle_count cannot be negative")
         if self.ascii_columns < 1 or self.ascii_font_size < 1:
@@ -195,24 +187,17 @@ def _blink_is_active(time_seconds: float) -> bool:
 
 
 def iter_animation_frames(
-    code_source: str,
     config: AnimationConfig = AnimationConfig(),
     *,
     crt_config: CRTConfig | None = CRTConfig(),
 ) -> Iterator[Image.Image]:
-    """Yield the complete animation one RGB frame at a time.
+    """Yield full-screen RGB frames with no terminal or code panel.
 
-    The scene uses a particle reveal, a subtle eye blink, a short greeting
-    overlay, a scrolling code panel and a final fade to black. It deliberately
-    contains no social logo or handle.
+    The entire 9:16 canvas is the animated Christmas scene: an ASCII cat and
+    tree, particle reveal, eye blinks, greeting, hearts and a final fade to
+    black. No source code or social branding is rendered into the video.
     """
-    layout = calculate_scene_layout(
-        config.canvas_size,
-        visual_fraction=config.visual_fraction,
-        divider_height=config.divider_height,
-    )
-    visual_size = (layout.visual_region.width, layout.visual_region.height)
-    code_size = (layout.code_region.width, layout.code_region.height)
+    visual_size = config.canvas_size
 
     artwork = create_christmas_artwork(visual_size, seed=config.seed, eyes_open=True)
     targets = sample_image_targets(
@@ -224,7 +209,7 @@ def iter_animation_frames(
     particle_state = create_particle_state(
         targets,
         seed=config.seed,
-        spawn_radius=max(30.0, max(visual_size) * 0.45),
+        spawn_radius=max(30.0, min(visual_size) * 0.45),
         velocity_spread=5.0,
         lifetime_range=(
             max(1.0, config.reveal_seconds * 1.5),
@@ -254,7 +239,6 @@ def iter_animation_frames(
     ascii_open = ImageOps.fit(ascii_open, visual_size, method=Image.Resampling.LANCZOS)
     ascii_closed = ImageOps.fit(ascii_closed, visual_size, method=Image.Resampling.LANCZOS)
 
-    code_lines = code_source.splitlines() or [""]
     crt_processor = (
         CRTProcessor(config.canvas_size, crt_config, seed=config.seed)
         if crt_config is not None
@@ -282,28 +266,7 @@ def iter_animation_frames(
         visual = Image.alpha_composite(visual.convert("RGBA"), particles).convert("RGB")
         visual = _add_greeting(visual, time_seconds, config)
 
-        max_start_line = max(1, len(code_lines))
-        start_line = min(max_start_line, 1 + int(time_seconds * 2.4))
-        highlight_line = min(max_start_line, start_line + 5)
-        code_panel = render_code_panel(
-            code_source,
-            filename="catlights.py",
-            size=code_size,
-            font_size=max(8, round(config.canvas_size[0] * 0.014)),
-            start_line=start_line,
-            highlight_line=highlight_line,
-            show_cursor=True,
-            frame_index=frame_index,
-            status_label=f"RUNNING · {config.fps} FPS",
-        )
-
-        frame = compose_vertical_scene(
-            visual,
-            code_panel,
-            size=config.canvas_size,
-            visual_fraction=config.visual_fraction,
-            divider_height=config.divider_height,
-        )
+        frame = visual
 
         if crt_processor is not None:
             frame = crt_processor.apply(frame, frame_index=frame_index)
