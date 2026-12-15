@@ -19,6 +19,7 @@ from ascii_christmas.particle_engine import (
     sample_image_targets,
     step_particles,
 )
+from ascii_christmas.renderer import render_ascii_image
 
 RGBColor = tuple[int, int, int]
 GREETING_TEXT = "Merry Christmas my Doudounee"
@@ -566,46 +567,37 @@ def _colourful_light_string_overlay(
     return Image.alpha_composite(glow, cores)
 
 
-def _tail_sway_overlay(
+def _tail_path(
     size: tuple[int, int],
-    time_seconds: float,
-    *,
-    opacity: float = 1.0,
-) -> Image.Image:
-    """Draw a curved, tapered tail rooted inside the cat's body."""
+) -> tuple[list[tuple[int, int]], tuple[int, int]]:
+    """Return the neutral tail curve and its root on the portrait canvas."""
     width, height = size
     sx, sy = width / 1080.0, height / 1920.0
     scene_y = (1920 - 1056) // 2
-    overlay = Image.new("RGBA", size, (0, 0, 0, 0))
-    if time_seconds < 2.65 or opacity <= 0:
-        return overlay
 
-    wake = _smoothstep((time_seconds - 6.8) / 0.6)
-    sway = math.sin((time_seconds - 6.8) * 2.3) * 15.0 * wake
     curves = (
         (
-            (648, 840),
-            (706, 865 + sway * 0.10),
-            (790 + sway * 0.35, 832 + sway * 0.25),
-            (804 + sway, 758 + sway * 0.30),
+            (668, 845),
+            (725, 858),
+            (790, 820),
+            (808, 760),
         ),
         (
-            (804 + sway, 758 + sway * 0.30),
-            (815 + sway, 695 + sway * 0.55),
-            (766 + sway * 0.80, 649 + sway),
-            (720 + sway * 0.75, 652 + sway),
+            (808, 760),
+            (828, 697),
+            (782, 650),
+            (730, 650),
         ),
         (
-            (720 + sway * 0.75, 652 + sway),
-            (699 + sway * 0.70, 654 + sway),
-            (692 + sway * 0.55, 671 + sway),
-            (704 + sway * 0.50, 682 + sway),
+            (730, 650),
+            (705, 650),
+            (690, 668),
+            (704, 684),
         ),
     )
-
     scene_points: list[tuple[float, float]] = []
     for curve in curves:
-        sampled = _cubic_bezier_points(*curve, steps=18)
+        sampled = _cubic_bezier_points(*curve, steps=20)
         if scene_points:
             sampled = sampled[1:]
         scene_points.extend(sampled)
@@ -614,41 +606,131 @@ def _tail_sway_overlay(
         (round(x * sx), round((scene_y + y) * sy))
         for x, y in scene_points
     ]
-    draw = ImageDraw.Draw(overlay)
-    opacity = min(1.0, max(0.0, opacity))
-
-    # Layered strokes taper toward the tip. Starting inside the torso makes
-    # the tail grow out of the body's contour instead of appearing detached.
-    last_index = max(1, len(points) - 1)
-    for index, (first, second) in enumerate(zip(points, points[1:])):
-        progress = index / last_index
-        taper = 1.0 - 0.22 * progress
-        shadow_width = max(8, round(48 * sx * taper))
-        fur_width = max(6, round(35 * sx * taper))
-        highlight_width = max(2, round(5 * sx))
-        draw.line(
-            (first, second),
-            fill=(98, 112, 128, int(226 * opacity)),
-            width=shadow_width,
-        )
-        draw.line(
-            (first, second),
-            fill=(190, 199, 208, int(250 * opacity)),
-            width=fur_width,
-        )
-        draw.line(
-            (first, second),
-            fill=(230, 235, 241, int(105 * opacity)),
-            width=highlight_width,
-        )
-
-    tip_x, tip_y = points[-1]
-    tip_radius = max(3, round(12 * sx))
-    draw.ellipse(
-        (tip_x - tip_radius, tip_y - tip_radius,
-         tip_x + tip_radius, tip_y + tip_radius),
-        fill=(201, 209, 218, int(238 * opacity)),
+    root = (
+        round(668 * sx),
+        round((scene_y + 845) * sy),
     )
+    return points, root
+
+
+def _prepare_tail_ascii_sprite(
+    size: tuple[int, int],
+    *,
+    columns: int,
+    font_size: int,
+) -> tuple[Image.Image, tuple[int, int], tuple[int, int]]:
+    """Render the curved tail as transparent ASCII glyphs on the cat's grid."""
+    width, height = size
+    sx = width / 1080.0
+    points, root = _tail_path(size)
+
+    # Build a shaded fur mask. The nested strokes produce varied character
+    # densities (rather than a continuous bright outline) when sampled.
+    source = Image.new("RGB", size, (0, 0, 0))
+    draw = ImageDraw.Draw(source)
+    draw.line(
+        points,
+        fill=(112, 112, 112),
+        width=max(2, round(58 * sx)),
+        joint="curve",
+    )
+    draw.line(
+        points,
+        fill=(176, 176, 176),
+        width=max(2, round(42 * sx)),
+        joint="curve",
+    )
+    draw.line(
+        points,
+        fill=(232, 232, 232),
+        width=max(1, round(18 * sx)),
+        joint="curve",
+    )
+
+    glyphs = render_ascii_image(
+        source,
+        columns=columns,
+        font_size=font_size,
+        color=False,
+        background=(0, 0, 0),
+        foreground=(205, 214, 224),
+    )
+    glyphs = ImageOps.fit(glyphs, size, method=Image.Resampling.LANCZOS)
+
+    # The renderer's black canvas becomes transparent, leaving only glyphs.
+    luminance = np.asarray(glyphs.convert("L"), dtype=np.uint8)
+    alpha = np.clip(
+        (luminance.astype(np.float32) - 2.0) * (255.0 / 203.0),
+        0,
+        255,
+    ).astype(np.uint8)
+    rgba = glyphs.convert("RGBA")
+    rgba.putalpha(Image.fromarray(alpha, mode="L"))
+
+    bbox = rgba.getchannel("A").getbbox()
+    if bbox is None:
+        raise RuntimeError("The ASCII tail renderer produced an empty sprite")
+
+    # Leave transparent margins so the tail can rotate around its root
+    # without clipping its tip or its connecting point.
+    padding = max(4, round(38 * sx))
+    left = max(0, min(bbox[0] - padding, root[0] - padding))
+    top = max(0, min(bbox[1] - padding, root[1] - padding))
+    right = min(width, max(bbox[2] + padding, root[0] + padding))
+    bottom = min(height, max(bbox[3] + padding, root[1] + padding))
+    sprite = rgba.crop((left, top, right, bottom))
+    pivot = (root[0] - left, root[1] - top)
+    return sprite, (left, top), pivot
+
+
+def _animate_tail_ascii_sprite(
+    sprite: Image.Image,
+    pivot: tuple[int, int],
+    time_seconds: float,
+    *,
+    opacity: float = 1.0,
+) -> Image.Image:
+    """Rotate the ASCII tail gently around the point where it joins the body."""
+    wake = _smoothstep((time_seconds - 6.8) / 0.6)
+    angle = math.sin((time_seconds - 6.8) * 2.3) * 4.8 * wake
+    animated = sprite.rotate(
+        angle,
+        resample=Image.Resampling.BICUBIC,
+        expand=False,
+        center=pivot,
+    )
+    opacity = min(1.0, max(0.0, opacity))
+    if opacity < 1.0:
+        animated.putalpha(
+            animated.getchannel("A").point(
+                lambda value: round(value * opacity)
+            )
+        )
+    return animated
+
+
+def _tail_sway_overlay(
+    size: tuple[int, int],
+    time_seconds: float,
+    *,
+    opacity: float = 1.0,
+    columns: int = 150,
+    font_size: int = 10,
+) -> Image.Image:
+    """Return an ASCII-glyph tail layer for tests and standalone previews."""
+    sprite, position, pivot = _prepare_tail_ascii_sprite(
+        size,
+        columns=columns,
+        font_size=font_size,
+    )
+    animated = _animate_tail_ascii_sprite(
+        sprite,
+        pivot,
+        time_seconds,
+        opacity=opacity,
+    )
+    overlay = Image.new("RGBA", size, (0, 0, 0, 0))
+    overlay.alpha_composite(animated, dest=position)
     return overlay
 
 def _body_breath_overlay(
@@ -748,6 +830,11 @@ def iter_animation_frames(
         ),
     )
     body_base, head_open, head_closed, head_box = _prepare_head_layers(config)
+    tail_sprite, tail_position, tail_pivot = _prepare_tail_ascii_sprite(
+        visual_size,
+        columns=config.ascii_columns,
+        font_size=config.ascii_font_size,
+    )
     crt_processor = (
         CRTProcessor(config.canvas_size, crt_config, seed=config.seed)
         if crt_config is not None else None
@@ -769,12 +856,15 @@ def iter_animation_frames(
         visual = Image.blend(black_visual, cat_scene, scene_progress)
 
         if time_seconds >= 2.65:
-            tail = _tail_sway_overlay(
-                visual_size, time_seconds, opacity=scene_progress
+            tail = _animate_tail_ascii_sprite(
+                tail_sprite,
+                tail_pivot,
+                time_seconds,
+                opacity=scene_progress,
             )
-            visual = Image.alpha_composite(
-                visual.convert("RGBA"), tail
-            ).convert("RGB")
+            tail_composite = visual.convert("RGBA")
+            tail_composite.alpha_composite(tail, dest=tail_position)
+            visual = tail_composite.convert("RGB")
 
         intro = _intro_outline_overlay(visual_size, time_seconds)
         intro_alpha = 1.0 - _smoothstep((time_seconds - 2.7) / 0.85)
