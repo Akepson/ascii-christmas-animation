@@ -1,0 +1,321 @@
+"""Procedurally draw the cat-and-Christmas-tree artwork used by the scene."""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+from ascii_christmas.renderer import render_ascii_image
+
+BASE_SIZE = (1080, 1056)
+RGBColor = tuple[int, int, int]
+
+
+def _star_points(
+    center_x: float,
+    center_y: float,
+    outer_radius: float,
+    inner_radius: float,
+    *,
+    points: int = 5,
+) -> list[tuple[float, float]]:
+    vertices: list[tuple[float, float]] = []
+    for index in range(points * 2):
+        angle = -math.pi / 2 + index * math.pi / points
+        radius = outer_radius if index % 2 == 0 else inner_radius
+        vertices.append((
+            center_x + math.cos(angle) * radius,
+            center_y + math.sin(angle) * radius,
+        ))
+    return vertices
+
+
+def _draw_glows(
+    image: Image.Image,
+    lights: list[tuple[int, int, RGBColor, int]],
+) -> Image.Image:
+    glow = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(glow)
+    for x, y, color, radius in lights:
+        draw.ellipse(
+            (x - radius * 2, y - radius * 2, x + radius * 2, y + radius * 2),
+            fill=(*color, 125),
+        )
+    glow = glow.filter(ImageFilter.GaussianBlur(18))
+    return Image.alpha_composite(image.convert("RGBA"), glow).convert("RGB")
+
+
+def _draw_tree(
+    draw: ImageDraw.ImageDraw,
+    lights: list[tuple[int, int, RGBColor, int]],
+    rng: np.random.Generator,
+) -> None:
+    center_x = 875
+
+    # Trunk and layered evergreen silhouette.
+    draw.rectangle((842, 820, 910, 1020), fill=(83, 48, 31))
+    tiers = [
+        (95, 385, 690, (13, 61, 49)),
+        (270, 570, 760, (12, 72, 53)),
+        (455, 745, 840, (10, 78, 56)),
+        (650, 860, 930, (9, 65, 48)),
+    ]
+    for top, half_width, bottom, color in tiers:
+        draw.polygon(
+            [
+                (center_x, top),
+                (center_x - half_width, bottom),
+                (center_x + half_width, bottom),
+            ],
+            fill=color,
+            outline=(31, 99, 70),
+        )
+        draw.line(
+            (center_x - half_width + 28, bottom - 10, center_x, top + 50,
+             center_x + half_width - 28, bottom - 10),
+            fill=(35, 108, 73),
+            width=5,
+            joint="curve",
+        )
+
+    # Soft golden star.
+    star_color = (255, 213, 112)
+    lights.append((center_x, 104, star_color, 18))
+    draw.polygon(
+        _star_points(center_x, 104, 49, 21),
+        fill=star_color,
+        outline=(255, 238, 180),
+    )
+
+    # Curved garlands.
+    garland_colors = [(218, 164, 73), (198, 70, 72), (80, 161, 133)]
+    for index, y in enumerate((370, 535, 690, 835)):
+        half = (y - 75) * 0.43
+        points = [
+            (int(center_x - half), y + 34),
+            (int(center_x - half * 0.35), y - 10),
+            (int(center_x + half * 0.35), y + 48),
+            (int(center_x + half), y + 3),
+        ]
+        draw.line(
+            points,
+            fill=garland_colors[index % len(garland_colors)],
+            width=5,
+            joint="curve",
+        )
+
+    ornament_colors = [
+        (220, 57, 57),
+        (245, 190, 76),
+        (69, 153, 183),
+        (202, 202, 176),
+    ]
+    for _ in range(34):
+        y = int(rng.integers(245, 915))
+        spread = max(25, int((y - 70) * 0.43))
+        x = int(rng.integers(center_x - spread, center_x + spread + 1))
+        color = ornament_colors[int(rng.integers(0, len(ornament_colors)))]
+        radius = int(rng.integers(5, 11))
+        draw.ellipse(
+            (x - radius, y - radius, x + radius, y + radius),
+            fill=color,
+            outline=(255, 223, 153),
+            width=2,
+        )
+        lights.append((x, y, color, radius + 3))
+
+    # Small warm-white bulbs along the branches.
+    for _ in range(56):
+        y = int(rng.integers(210, 900))
+        spread = max(24, int((y - 70) * 0.43))
+        x = int(rng.integers(center_x - spread, center_x + spread + 1))
+        radius = int(rng.integers(2, 5))
+        color = (255, 224, 159)
+        draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=color)
+        lights.append((x, y, color, radius * 3))
+
+    # Wrapped gifts below the tree.
+    draw.rectangle((738, 900, 830, 982), fill=(135, 47, 57), outline=(222, 164, 91), width=4)
+    draw.rectangle((780, 900, 792, 982), fill=(235, 190, 108))
+    draw.rectangle((910, 930, 1018, 1010), fill=(36, 104, 91), outline=(225, 188, 111), width=4)
+    draw.rectangle((956, 930, 970, 1010), fill=(230, 188, 105))
+    draw.arc((770, 864, 812, 910), 180, 350, fill=(235, 190, 108), width=6)
+    draw.arc((782, 864, 822, 910), 190, 360, fill=(235, 190, 108), width=6)
+
+
+def _draw_cat(draw: ImageDraw.ImageDraw) -> None:
+    fur = (190, 198, 207)
+    fur_light = (224, 228, 233)
+    fur_shadow = (130, 143, 156)
+    inner_ear = (225, 145, 157)
+    dark = (33, 39, 49)
+
+    # Tail sits behind the body.
+    draw.line(
+        [(630, 824), (730, 805), (790, 720), (774, 638), (727, 610)],
+        fill=fur_shadow,
+        width=55,
+        joint="curve",
+    )
+    draw.line(
+        [(630, 824), (730, 805), (790, 720), (774, 638), (727, 610)],
+        fill=fur,
+        width=42,
+        joint="curve",
+    )
+
+    # Body and paws.
+    draw.ellipse((250, 525, 710, 1055), fill=fur_shadow)
+    draw.ellipse((267, 515, 695, 1046), fill=fur, outline=(109, 124, 140), width=7)
+    draw.ellipse((302, 820, 455, 1032), fill=fur_light, outline=(151, 162, 174), width=4)
+    draw.ellipse((490, 820, 650, 1032), fill=fur_light, outline=(151, 162, 174), width=4)
+    draw.ellipse((300, 970, 466, 1047), fill=(231, 234, 237))
+    draw.ellipse((487, 970, 655, 1047), fill=(231, 234, 237))
+
+    # Head, ears and inner-ear markings.
+    draw.polygon([(275, 360), (305, 155), (444, 315)], fill=fur_shadow)
+    draw.polygon([(490, 315), (635, 145), (660, 376)], fill=fur_shadow)
+    draw.polygon([(300, 330), (319, 202), (411, 320)], fill=inner_ear)
+    draw.polygon([(536, 316), (627, 198), (638, 340)], fill=inner_ear)
+    draw.ellipse((255, 230, 675, 650), fill=fur, outline=(105, 121, 139), width=8)
+    draw.ellipse((278, 248, 648, 625), fill=fur_light)
+
+    # Soft forehead and cheek markings.
+    for x in (385, 455, 525):
+        draw.arc((x - 26, 270, x + 24, 390), 195, 335, fill=fur_shadow, width=7)
+    draw.ellipse((295, 474, 390, 548), fill=(231, 163, 169))
+    draw.ellipse((540, 474, 635, 548), fill=(231, 163, 169))
+
+    # Large green eyes, dark pupils and catchlights.
+    eye_white = (228, 237, 224)
+    iris = (72, 155, 108)
+    for cx in (388, 540):
+        draw.ellipse((cx - 48, 393, cx + 48, 506), fill=eye_white, outline=(82, 99, 108), width=4)
+        draw.ellipse((cx - 35, 407, cx + 35, 493), fill=iris, outline=(27, 76, 62), width=3)
+        draw.ellipse((cx - 17, 414, cx + 18, 491), fill=dark)
+        draw.ellipse((cx - 20, 417, cx - 4, 436), fill=(255, 255, 255))
+        draw.ellipse((cx + 11, 454, cx + 21, 465), fill=(218, 238, 225))
+        draw.arc((cx - 49, 390, cx + 49, 509), 190, 350, fill=(72, 84, 94), width=5)
+
+    # Nose, mouth and whiskers.
+    draw.polygon([(451, 535), (477, 535), (464, 554)], fill=(210, 111, 130))
+    draw.line((464, 553, 464, 579), fill=(89, 85, 91), width=5)
+    draw.arc((430, 559, 466, 594), 0, 110, fill=(89, 85, 91), width=4)
+    draw.arc((463, 559, 500, 594), 70, 180, fill=(89, 85, 91), width=4)
+    for side in (-1, 1):
+        origin_x = 430 if side < 0 else 500
+        for offset in (-17, 8, 31):
+            draw.line(
+                (origin_x, 554 + offset, origin_x + side * 115, 540 + offset * 2),
+                fill=(110, 125, 137),
+                width=3,
+            )
+
+    # Red scarf and bow at the neck.
+    draw.polygon([(287, 657), (642, 657), (610, 727), (323, 727)], fill=(173, 43, 58))
+    draw.polygon([(574, 691), (652, 708), (629, 850), (570, 808)], fill=(196, 49, 61))
+    draw.polygon([(450, 662), (394, 615), (390, 687), (454, 709)], fill=(208, 54, 68))
+    draw.polygon([(470, 662), (529, 615), (532, 688), (467, 709)], fill=(208, 54, 68))
+    draw.ellipse((442, 643, 483, 689), fill=(241, 111, 119), outline=(255, 195, 177), width=3)
+    draw.ellipse((454, 654, 473, 676), fill=(255, 207, 151))
+
+    # Chest patch and subtle fur tufts.
+    draw.ellipse((370, 735, 570, 967), fill=(220, 225, 231))
+    for x, y in ((335, 580), (365, 595), (580, 585), (605, 565)):
+        draw.line((x - 12, y, x + 12, y + 13), fill=(148, 160, 173), width=4)
+
+
+def create_christmas_artwork(
+    size: tuple[int, int] = BASE_SIZE,
+    *,
+    seed: int = 17,
+) -> Image.Image:
+    """Create the original cat-and-tree illustration as an RGB image."""
+    if len(size) != 2 or size[0] <= 0 or size[1] <= 0:
+        raise ValueError("size must be a positive (width, height) pair")
+
+    width, height = BASE_SIZE
+    image = Image.new("RGB", BASE_SIZE, (5, 8, 16))
+    draw = ImageDraw.Draw(image)
+
+    # Deep blue-green night gradient.
+    top = np.array((5, 8, 17), dtype=np.float32)
+    bottom = np.array((13, 26, 29), dtype=np.float32)
+    for y in range(height):
+        blend = y / max(1, height - 1)
+        color = tuple(np.rint(top * (1 - blend) + bottom * blend).astype(np.uint8))
+        draw.line((0, y, width, y), fill=color)
+
+    rng = np.random.default_rng(seed)
+    lights: list[tuple[int, int, RGBColor, int]] = []
+
+    # Window frame and faint horizontal reflections behind the cat.
+    draw.rounded_rectangle((45, 54, 610, 815), radius=16, outline=(36, 57, 69), width=5)
+    draw.line((325, 58, 325, 806), fill=(25, 45, 55), width=3)
+    draw.line((49, 390, 606, 390), fill=(25, 45, 55), width=3)
+    draw.line((60, 110, 590, 110), fill=(39, 63, 72), width=2)
+    draw.line((60, 760, 590, 760), fill=(39, 63, 72), width=2)
+
+    # Distant stars and a few soft window lights.
+    for _ in range(95):
+        x = int(rng.integers(22, 1058))
+        y = int(rng.integers(20, 900))
+        radius = int(rng.integers(1, 3))
+        shade = int(rng.integers(75, 156))
+        color = (shade, min(210, shade + 28), min(225, shade + 48))
+        draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=color)
+
+    for x, y, color in ((108, 188, (255, 205, 132)), (550, 152, (164, 202, 210)),
+                        (578, 296, (255, 189, 113)), (78, 512, (138, 187, 200))):
+        lights.append((x, y, color, 12))
+        draw.ellipse((x - 4, y - 4, x + 4, y + 4), fill=color)
+
+    _draw_tree(draw, lights, rng)
+    image = _draw_glows(image, lights)
+    draw = ImageDraw.Draw(image)
+
+    # Floor reflection under the tree and cat.
+    draw.rectangle((0, 1000, width, 1055), fill=(7, 13, 19))
+    draw.line((0, 1000, width, 1000), fill=(40, 58, 59), width=3)
+    draw.ellipse((190, 995, 770, 1030), fill=(30, 55, 55))
+    _draw_cat(draw)
+
+    # A few festive light points in the foreground.
+    foreground_lights = [
+        (215, 896, (75, 194, 149), 9),
+        (687, 902, (255, 194, 86), 10),
+        (744, 770, (222, 76, 83), 8),
+        (154, 700, (92, 178, 205), 7),
+    ]
+    image = _draw_glows(image, foreground_lights)
+    draw = ImageDraw.Draw(image)
+    for x, y, color, radius in foreground_lights:
+        draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=color)
+
+    if size != BASE_SIZE:
+        image = image.resize(size, Image.Resampling.LANCZOS)
+    return image
+
+
+def render_ascii_christmas_artwork(
+    size: tuple[int, int] = BASE_SIZE,
+    *,
+    columns: int = 150,
+    font_size: int = 10,
+    color: bool = True,
+    seed: int = 17,
+) -> Image.Image:
+    """Generate the illustration and convert it into ASCII glyph artwork."""
+    if columns < 1:
+        raise ValueError("columns must be greater than zero")
+    illustration = create_christmas_artwork(size, seed=seed)
+    return render_ascii_image(
+        illustration,
+        columns=columns,
+        font_size=font_size,
+        color=color,
+        background=(2, 4, 9),
+        foreground=(226, 232, 235),
+    )
