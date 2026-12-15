@@ -97,8 +97,8 @@ def test_window_snow_stays_inside_the_window_glass():
     nonzero = np.argwhere(alpha > 0)
 
     assert len(nonzero) > 0
-    assert int(nonzero[:, 1].min()) >= 34
-    assert int(nonzero[:, 1].max()) <= 288
+    assert int(nonzero[:, 1].min()) >= 64
+    assert int(nonzero[:, 1].max()) <= 268
     assert int(nonzero[:, 0].min()) >= 255
     assert int(nonzero[:, 0].max()) <= 605
 
