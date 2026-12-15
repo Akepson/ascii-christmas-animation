@@ -40,7 +40,7 @@ The project is built incrementally. Each phase should be testable before the nex
 - [x] Add a command-line MP4 renderer
 - [x] Remove the source-code file argument from the render command
 - [x] Tune the default H.264 quality for a smaller, visually acceptable export
-- [x] Validate a 1080 × 1920, 30 FPS, 18-second output
+- [x] Validate a 1080 × 1920, 60 FPS, 18-second output
 - [ ] Measure render time and peak memory use on the target machine
 - [ ] Decide whether to reproduce the reference soundtrack or create original audio
 
@@ -52,22 +52,22 @@ The project is built incrementally. Each phase should be testable before the nex
 - [ ] Compare timing, framing and effects against the reference video in detail
 - [ ] Tune final scene timing and particle density after the reference-recreation work
 
-## Phase 7 — Reference animation recreation (not yet complete)
+## Phase 7 — Reference animation recreation (in progress)
 
-- [ ] Rebuild the intro: black opening, a moving glowing spark and a light trail that draws the cat silhouette
-- [ ] Reveal the cat from the outline into its full ASCII form, rather than fading in the complete static composition
-- [ ] Build the missing window view: window panes, snowy night sky, moon, distant town/buildings and warm lit windows
-- [ ] Animate snowfall outside the window and subtle reflections on the glass
+- [x] Rebuild the intro: black opening, a moving glowing spark and a light trail that draws the cat silhouette
+- [x] Reveal the cat from the outline into its full ASCII form with a staged transition and particle pass
+- [x] Build the window view with panes, a moonlit snowy sky, distant buildings and warm lit windows
+- [ ] Animate snowfall outside the window and add subtle reflections on the glass
 - [ ] Reveal the room and Christmas tree in stages, including the star lighting first and lights cascading down the tree
-- [ ] Add ongoing tree-light twinkle, ornament glints and warm light halos
-- [ ] Animate the cat waking up: sleepy/closed eyes, ears perking, eyes opening and natural blinks
+- [x] Add ongoing tree-light twinkle, ornament glints and warm light halos
+- [x] Animate the cat waking up with sleepy/closed eyes, head tilt, eyes opening and natural blinks
 - [ ] Add cat head turns/tilts, subtle body bob and a swaying tail
-- [ ] Add the small “mew” moment / mouth expression from the reference
+- [x] Add the small “mew” moment / mouth expression from the reference
 - [ ] Animate the string of colourful lights near the cat’s paws/body
-- [ ] Make hearts rise and drift, rather than remaining at fixed positions
-- [ ] Reveal “Merry Christmas my Doudounee” progressively with a luminous writing/draw-on effect
-- [ ] Preserve the full-screen composition and final fade to black
-- [ ] Keep the source-code panel, Instagram logo, handle and branded outro excluded
+- [x] Make hearts rise and drift, rather than remaining at fixed positions
+- [x] Reveal “Merry Christmas my Doudounee” progressively with a luminous type-on effect
+- [x] Preserve the full-screen composition and final fade to black
+- [x] Keep the source-code panel, Instagram logo, handle and branded outro excluded
 
 ## Explicitly out of scope
 
