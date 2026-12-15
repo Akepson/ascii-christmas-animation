@@ -200,6 +200,137 @@ def _fit_greeting_font(
 
 
 
+def _render_ascii_mask(
+    mask: Image.Image,
+    *,
+    color: RGBColor,
+    columns: int,
+    font_size: int,
+) -> Image.Image:
+    """Turn a white-on-black silhouette into transparent coloured ASCII glyphs."""
+    source = Image.new("RGB", mask.size, (0, 0, 0))
+    source.paste(mask.convert("RGB"))
+    rendered = render_ascii_image(
+        source,
+        columns=columns,
+        font_size=font_size,
+        color=True,
+        background=(0, 0, 0),
+    )
+    rendered = ImageOps.fit(
+        rendered, mask.size, method=Image.Resampling.LANCZOS
+    )
+
+    luminance = np.asarray(rendered.convert("L"), dtype=np.uint8)
+    alpha = np.clip(
+        (luminance.astype(np.float32) - 2.0) * (255.0 / 245.0),
+        0,
+        255,
+    ).astype(np.uint8)
+    layer = Image.new("RGBA", mask.size, (*color, 0))
+    layer.putalpha(Image.fromarray(alpha, mode="L"))
+    return layer
+
+
+def _prepare_ascii_greeting(
+    config: AnimationConfig,
+) -> tuple[Image.Image, Image.Image, tuple[int, int, int, int]]:
+    """Build the personalized greeting from the same ASCII grid as the cat."""
+    width, height = config.canvas_size
+    mask = Image.new("L", config.canvas_size, 0)
+    draw = ImageDraw.Draw(mask)
+    font = _fit_greeting_font(
+        GREETING_TEXT,
+        canvas_width=width,
+        preferred_size=max(12, round(width * 0.10)),
+    )
+    bounds = draw.textbbox((0, 0), GREETING_TEXT, font=font, stroke_width=2)
+    text_width = bounds[2] - bounds[0]
+    x = (width - text_width) // 2 - bounds[0]
+    y = max(12, round(height * 0.055))
+    draw.text(
+        (x, y),
+        GREETING_TEXT,
+        font=font,
+        fill=255,
+        stroke_width=2,
+        stroke_fill=255,
+    )
+
+    ascii_text = _render_ascii_mask(
+        mask,
+        color=(255, 242, 220),
+        columns=config.ascii_columns,
+        font_size=config.ascii_font_size,
+    )
+    alpha = ascii_text.getchannel("A")
+    bounds = alpha.getbbox()
+    if bounds is None:
+        raise RuntimeError("The ASCII greeting renderer produced an empty layer")
+
+    glow_alpha = alpha.filter(
+        ImageFilter.GaussianBlur(max(3, round(width * 0.0045)))
+    )
+    glow = Image.new("RGBA", config.canvas_size, (255, 185, 112, 0))
+    glow.putalpha(glow_alpha.point(lambda value: round(value * 0.68)))
+    return ascii_text, glow, bounds
+
+
+def _prepare_ascii_heart_sprite(
+    size: int,
+    *,
+    color: RGBColor,
+    font_size: int,
+) -> Image.Image:
+    """Render a heart silhouette as a compact cluster of ASCII glyphs."""
+    mask_size = (160, 140)
+    mask = Image.new("L", mask_size, 0)
+    draw = ImageDraw.Draw(mask)
+    draw.ellipse((15, 8, 79, 70), fill=255)
+    draw.ellipse((81, 8, 145, 70), fill=255)
+    draw.polygon(((15, 39), (145, 39), (80, 137)), fill=255)
+
+    heart = _render_ascii_mask(
+        mask,
+        color=color,
+        columns=18,
+        font_size=font_size,
+    )
+    bounds = heart.getchannel("A").getbbox()
+    if bounds is None:
+        raise RuntimeError("The ASCII heart renderer produced an empty layer")
+    heart = heart.crop(bounds)
+    target_height = max(20, round(size * 0.88))
+    return heart.resize(
+        (size, target_height),
+        Image.Resampling.LANCZOS,
+    )
+
+
+def _prepare_ascii_heart_sprites(
+    config: AnimationConfig,
+) -> tuple[Image.Image, Image.Image, Image.Image]:
+    width = config.canvas_size[0]
+    return (
+        _prepare_ascii_heart_sprite(
+            max(44, round(width * 0.066)),
+            color=(255, 126, 171),
+            font_size=config.ascii_font_size,
+        ),
+        _prepare_ascii_heart_sprite(
+            max(40, round(width * 0.060)),
+            color=(255, 158, 187),
+            font_size=config.ascii_font_size,
+        ),
+        _prepare_ascii_heart_sprite(
+            max(36, round(width * 0.052)),
+            color=(249, 112, 158),
+            font_size=config.ascii_font_size,
+        ),
+    )
+
+
+
 def _cat_eyes_open(time_seconds: float) -> bool:
     """Keep the cat sleepy during the reveal, then blink naturally."""
     if time_seconds < 6.8:
@@ -439,10 +570,12 @@ def _window_snow_overlay(
     overlay = Image.new("RGBA", size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
     rng = np.random.default_rng(seed + 811)
-    for index in range(58):
-        x_base = 68 + ((index * 71) % 520)
-        x_scene = x_base + math.sin(time_seconds * 0.7 + index) * 11
-        y_scene = 76 + ((index * 137 + time_seconds * (15 + index % 13)) % 680)
+    for index in range(165):
+        x_base = 62 + ((index * 71) % 535)
+        x_scene = x_base + math.sin(time_seconds * 0.72 + index * 0.31) * 14
+        y_scene = 62 + (
+            (index * 137 + time_seconds * (19 + index % 17)) % 700
+        )
         # Keep flakes behind the cat silhouette and body rather than over the foreground.
         overlaps_head = x_scene > 245 and 145 < y_scene < 650
         overlaps_body = 250 < x_scene < 710 and 515 < y_scene < 1055
@@ -450,10 +583,18 @@ def _window_snow_overlay(
             continue
         x = round(x_scene * sx)
         y = round((scene_y + y_scene) * sy)
-        radius = max(1, round((1 + index % 2) * sx))
-        alpha = 95 + (index * 17) % 110
-        draw.ellipse((x - radius, y - radius, x + radius, y + radius),
-                     fill=(221, 238, 248, alpha))
+        radius = max(1, round((1 + index % 3) * sx))
+        alpha = 132 + (index * 19) % 118
+        draw.ellipse(
+            (x - radius, y - radius, x + radius, y + radius),
+            fill=(231, 244, 255, alpha),
+        )
+        if index % 19 == 0:
+            draw.line(
+                (x, y - max(2, round(5 * sy)), x, y + max(2, round(5 * sy))),
+                fill=(239, 248, 255, min(255, alpha + 15)),
+                width=max(1, round(1.5 * sx)),
+            )
     return overlay
 
 
@@ -754,54 +895,86 @@ def _body_breath_overlay(
     return overlay
 
 
-def _add_greeting(image: Image.Image, time_seconds: float, config: AnimationConfig) -> Image.Image:
+def _add_greeting(
+    image: Image.Image,
+    time_seconds: float,
+    config: AnimationConfig,
+    *,
+    ascii_greeting: Image.Image,
+    ascii_glow: Image.Image,
+    greeting_bounds: tuple[int, int, int, int],
+    heart_sprites: tuple[Image.Image, Image.Image, Image.Image],
+) -> Image.Image:
+    """Reveal an ASCII greeting and drifting ASCII hearts over the scene."""
     if time_seconds < config.greeting_start_seconds:
         return image
 
-    fade_in = _smoothstep((time_seconds - config.greeting_start_seconds) / 0.55)
-    greeting_end = min(config.duration_seconds - 1.0, config.greeting_start_seconds + 4.8)
-    fade_out = _smoothstep((greeting_end - time_seconds) / 0.8) if time_seconds > greeting_end else 1.0
-    alpha = int(235 * fade_in * fade_out)
-    if alpha <= 0:
+    fade_in = _smoothstep(
+        (time_seconds - config.greeting_start_seconds) / 0.55
+    )
+    greeting_end = min(
+        config.duration_seconds - 1.0,
+        config.greeting_start_seconds + 4.8,
+    )
+    fade_out = (
+        _smoothstep((greeting_end - time_seconds) / 0.8)
+        if time_seconds > greeting_end else 1.0
+    )
+    opacity = fade_in * fade_out
+    if opacity <= 0:
         return image
 
     width, height = image.size
-    text_layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
-    glow = Image.new("RGBA", image.size, (0, 0, 0, 0))
-    text_draw = ImageDraw.Draw(text_layer)
-    glow_draw = ImageDraw.Draw(glow)
-    text = GREETING_TEXT
-    font = _fit_greeting_font(text, width, max(12, round(width * 0.092)))
-    bounds = text_draw.textbbox((0, 0), text, font=font, stroke_width=2)
-    text_width = bounds[2] - bounds[0]
-    x = (width - text_width) // 2 - bounds[0]
-    y = max(12, round(height * 0.06))
-    text_progress = _smoothstep((time_seconds - config.greeting_start_seconds - 0.15) / 1.25)
-    characters = max(1, min(len(text), math.ceil(len(text) * text_progress)))
-    visible_text = text[:characters]
+    text_progress = _smoothstep(
+        (time_seconds - config.greeting_start_seconds - 0.15) / 1.25
+    )
+    left, top, right, bottom = greeting_bounds
+    reveal_right = left + round((right - left) * text_progress)
 
-    glow_draw.text((x, y), visible_text, font=font, fill=(255, 201, 145, alpha))
-    text_draw.text((x, y), visible_text, font=font, fill=(255, 241, 218, alpha),
-                   stroke_width=2, stroke_fill=(244, 173, 132, alpha))
-    glow = glow.filter(ImageFilter.GaussianBlur(max(3, width // 120)))
-    overlay = Image.alpha_composite(image.convert("RGBA"), glow)
+    text_alpha = ascii_greeting.getchannel("A").point(
+        lambda value: round(value * opacity)
+    )
+    glow_alpha = ascii_glow.getchannel("A").point(
+        lambda value: round(value * opacity)
+    )
+    if reveal_right < width:
+        ImageDraw.Draw(text_alpha).rectangle(
+            (reveal_right, 0, width - 1, height - 1), fill=0
+        )
+        ImageDraw.Draw(glow_alpha).rectangle(
+            (reveal_right + 4, 0, width - 1, height - 1), fill=0
+        )
+
+    text_layer = ascii_greeting.copy()
+    text_layer.putalpha(text_alpha)
+    glow_layer = ascii_glow.copy()
+    glow_layer.putalpha(glow_alpha)
+
+    overlay = Image.alpha_composite(image.convert("RGBA"), glow_layer)
     overlay = Image.alpha_composite(overlay, text_layer)
 
-    # Hearts rise from the cat's paws and drift gently while the greeting writes on.
-    draw = ImageDraw.Draw(overlay)
-    drift_progress = _smoothstep((time_seconds - config.greeting_start_seconds) / 4.0)
-    heart_alpha = int(195 * fade_in * fade_out)
+    # Hearts rise from the paws as ASCII-glyph silhouettes, not solid icons.
+    drift_progress = _smoothstep(
+        (time_seconds - config.greeting_start_seconds) / 4.0
+    )
     drift = round(math.sin(time_seconds * 2.1) * height * 0.012)
     heart_specs = (
-        (0.18, 0.70 - 0.34 * drift_progress, max(14, width // 24), (255, 118, 157, heart_alpha)),
-        (0.79, 0.74 - 0.42 * drift_progress, max(12, width // 28), (247, 139, 173, heart_alpha)),
-        (0.29, 0.76 - 0.46 * drift_progress, max(10, width // 34), (255, 166, 184, heart_alpha // 2)),
+        (0.18, 0.70 - 0.34 * drift_progress, 0, 1.0),
+        (0.79, 0.74 - 0.42 * drift_progress, 1, 1.0),
+        (0.29, 0.76 - 0.46 * drift_progress, 2, 0.55),
     )
-    for x_ratio, y_ratio, heart_size, color in heart_specs:
-        _draw_heart(draw, (round(width * x_ratio), round(height * y_ratio) + drift),
-                    heart_size, color)
-    return overlay.convert("RGB")
+    heart_alpha = int(210 * opacity)
+    for x_ratio, y_ratio, sprite_index, heart_opacity in heart_specs:
+        sprite = heart_sprites[sprite_index].copy()
+        sprite_alpha = sprite.getchannel("A").point(
+            lambda value: round(value * heart_alpha * heart_opacity / 255)
+        )
+        sprite.putalpha(sprite_alpha)
+        x = round(width * x_ratio) - sprite.width // 2
+        y = round(height * y_ratio) + drift - sprite.height // 2
+        overlay.alpha_composite(sprite, (x, y))
 
+    return overlay.convert("RGB")
 
 def iter_animation_frames(
     config: AnimationConfig = AnimationConfig(),
@@ -837,6 +1010,8 @@ def iter_animation_frames(
         columns=config.ascii_columns,
         font_size=config.ascii_font_size,
     )
+    ascii_greeting, ascii_glow, greeting_bounds = _prepare_ascii_greeting(config)
+    heart_sprites = _prepare_ascii_heart_sprites(config)
     crt_processor = (
         CRTProcessor(config.canvas_size, crt_config, seed=config.seed)
         if crt_config is not None else None
@@ -901,8 +1076,16 @@ def iter_animation_frames(
                 visual.convert("RGBA"), breathing
             ).convert("RGB")
 
-        if time_seconds >= 9.8:
-            visual = _add_greeting(visual, time_seconds, config)
+        if time_seconds >= config.greeting_start_seconds:
+            visual = _add_greeting(
+                visual,
+                time_seconds,
+                config,
+                ascii_greeting=ascii_greeting,
+                ascii_glow=ascii_glow,
+                greeting_bounds=greeting_bounds,
+                heart_sprites=heart_sprites,
+            )
 
         frame = visual
         # Keep the opening truly black and clean; CRT texture begins with the scene reveal.
