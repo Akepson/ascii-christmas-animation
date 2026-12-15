@@ -14,6 +14,8 @@ from ascii_christmas.animation import (
     _colourful_light_string_overlay,
     _intro_outline_overlay,
     _load_greeting_font,
+    _prepare_ascii_greeting,
+    _prepare_ascii_heart_sprites,
     _tail_sway_overlay,
     _tree_cascade_overlay,
     _window_reflection_overlay,
@@ -38,6 +40,44 @@ def test_personalized_greeting_text_fits_the_portrait_canvas():
 
     assert font.size < 99
     assert font.getlength(GREETING_TEXT) + 4 <= 1080 * 0.92
+
+
+def test_personalized_greeting_and_hearts_are_ascii_glyph_layers():
+    config = AnimationConfig(
+        canvas_size=(360, 640),
+        fps=2,
+        duration_seconds=2,
+        particle_count=20,
+        ascii_columns=90,
+        ascii_font_size=8,
+        reveal_seconds=0.5,
+        greeting_start_seconds=0.5,
+        fade_start_seconds=1.5,
+    )
+    greeting, glow, bounds = _prepare_ascii_greeting(config)
+    hearts = _prepare_ascii_heart_sprites(config)
+
+    greeting_alpha = np.asarray(greeting.getchannel("A"))
+    assert bounds[2] > bounds[0]
+    assert bounds[3] > bounds[1]
+    assert np.count_nonzero(greeting_alpha) > 250
+    assert len(np.unique(greeting_alpha)) > 8
+    assert glow.getchannel("A").getbbox() is not None
+
+    assert len(hearts) == 3
+    for heart in hearts:
+        heart_alpha = np.asarray(heart.getchannel("A"))
+        assert heart_alpha.max() > 0
+        assert np.count_nonzero(heart_alpha) > 50
+        assert len(np.unique(heart_alpha)) > 5
+
+
+def test_window_snow_is_bright_and_dense_enough_to_read():
+    snow = _window_snow_overlay((360, 640), time_seconds=5.0, seed=13)
+    alpha = np.asarray(snow.getchannel("A"))
+
+    assert int(alpha.max()) > 225
+    assert np.count_nonzero(alpha) > 400
 
 
 def test_intro_spark_draws_a_bright_continuous_outline_after_black_opening():
