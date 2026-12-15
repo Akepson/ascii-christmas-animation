@@ -91,6 +91,18 @@ def test_intro_spark_draws_a_bright_continuous_outline_after_black_opening():
     assert int(np.count_nonzero(alpha > 12)) > 250
 
 
+def test_window_snow_stays_inside_the_window_glass():
+    snow = _window_snow_overlay((540, 960), time_seconds=5.0, seed=13)
+    alpha = np.asarray(snow.getchannel("A"))
+    nonzero = np.argwhere(alpha > 0)
+
+    assert len(nonzero) > 0
+    assert int(nonzero[:, 1].min()) >= 40
+    assert int(nonzero[:, 1].max()) <= 292
+    assert int(nonzero[:, 0].min()) >= 255
+    assert int(nonzero[:, 0].max()) <= 605
+
+
 def test_window_snow_changes_position_over_time():
     first = _window_snow_overlay((180, 320), time_seconds=4.0, seed=7)
     second = _window_snow_overlay((180, 320), time_seconds=4.5, seed=7)
