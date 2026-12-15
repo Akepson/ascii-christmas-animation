@@ -570,7 +570,7 @@ def _window_snow_overlay(
     overlay = Image.new("RGBA", size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
     rng = np.random.default_rng(seed + 811)
-    for index in range(165):
+    for index in range(220):
         x_base = 62 + ((index * 71) % 535)
         x_scene = x_base + math.sin(time_seconds * 0.72 + index * 0.31) * 14
         y_scene = 62 + (
