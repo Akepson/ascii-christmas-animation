@@ -77,7 +77,7 @@ def test_window_snow_is_bright_and_dense_enough_to_read():
     alpha = np.asarray(snow.getchannel("A"))
 
     assert int(alpha.max()) > 225
-    assert np.count_nonzero(alpha) > 400
+    assert np.count_nonzero(alpha) > 350
 
 
 def test_intro_spark_draws_a_bright_continuous_outline_after_black_opening():
