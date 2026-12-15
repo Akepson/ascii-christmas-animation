@@ -23,7 +23,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--width", type=int, default=1080, help="Canvas width.")
     parser.add_argument("--height", type=int, default=1920, help="Canvas height.")
-    parser.add_argument("--fps", type=int, default=30, help="Frames per second.")
+    parser.add_argument("--fps", type=int, default=60, help="Frames per second.")
     parser.add_argument(
         "--duration",
         type=float,
