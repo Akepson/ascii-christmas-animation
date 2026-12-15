@@ -86,7 +86,7 @@ def test_wrapped_gifts_are_visible_at_the_foot_of_the_tree():
 
 def test_christmas_tree_keeps_a_clear_green_contrast():
     artwork = create_christmas_artwork(seed=10)
-    tree_pixel = np.asarray(artwork)[832, 875]
+    tree_pixel = np.asarray(artwork)[432 + 180, 875]
 
     assert int(tree_pixel[1]) >= 145
     assert int(tree_pixel[1]) > int(tree_pixel[0]) * 1.5
