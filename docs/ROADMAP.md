@@ -9,21 +9,22 @@ The project is built incrementally. Each phase should be testable before the nex
 - [x] Command-line interface
 - [x] Unit tests for core conversion and raster output
 
-## Phase 2 — Particle engine (implemented; CI validation pending)
+## Phase 2 — Particle engine
 
 - [x] Define a deterministic particle model (position, velocity, lifetime, colour)
 - [x] Sample target points from a silhouette or source image
 - [x] Initialize particles in a dispersed state and attract them to image targets
 - [x] Add seeded randomness so tests and renders can be reproduced
 - [x] Handle empty target sets, transparent pixels and invalid parameters
-- [ ] Validate the implementation in GitHub Actions
 
-## Phase 3 — Scene composition
+## Phase 3 — Scene composition and code panel (in progress)
 
-- [ ] Define the vertical 9:16 canvas and scene coordinate system
+- [x] Define the vertical 9:16 canvas and two-panel scene layout
+- [x] Compose an upper visual region and lower code-editor region
+- [x] Render Python source with syntax colours, line numbers and a blinking caret
 - [ ] Build the cat and Christmas-tree composition
-- [ ] Separate foreground, background and decorative layers
 - [ ] Add eye states and small heart elements where appropriate
+- [ ] Connect sampled image targets to the scene's particle reveal
 
 ## Phase 4 — Lighting and CRT effects
 
