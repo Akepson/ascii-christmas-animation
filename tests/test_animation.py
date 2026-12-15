@@ -89,6 +89,8 @@ def test_animation_frame_iterator_returns_deterministic_fullscreen_frames():
 def test_default_artwork_and_animation_use_full_portrait_canvas():
     assert create_christmas_artwork().size == (1080, 1920)
     assert AnimationConfig().canvas_size == (1080, 1920)
+    assert AnimationConfig().fps == 60
+    assert AnimationConfig().frame_count == 1080
 
 
 def test_animation_ends_on_a_black_frame():
