@@ -491,7 +491,9 @@ def iter_animation_frames(
         intro = _intro_outline_overlay(visual_size, time_seconds)
         intro_alpha = 1.0 - _smoothstep((time_seconds - 2.7) / 0.85)
         if intro_alpha > 0:
-            intro.putalpha(intro.getchannel("A").point(\n                lambda value: int(value * intro_alpha)\n            ))
+            intro.putalpha(intro.getchannel("A").point(
+                lambda value: int(value * intro_alpha)
+            ))
             visual = Image.alpha_composite(visual.convert("RGBA"), intro).convert("RGB")
 
         particle_window = _smoothstep((time_seconds - 2.55) / 0.55) * (
