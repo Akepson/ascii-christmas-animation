@@ -21,6 +21,7 @@ from ascii_christmas.particle_engine import (
 )
 
 RGBColor = tuple[int, int, int]
+GREETING_TEXT = "Merry Christmas my Doudounee"
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,6 +147,25 @@ def _load_greeting_font(font_size: int) -> ImageFont.ImageFont:
         ) from error
 
 
+def _fit_greeting_font(
+    text: str,
+    canvas_width: int,
+    preferred_size: int,
+) -> ImageFont.ImageFont:
+    """Scale the greeting font down until the complete message fits the canvas."""
+    max_width = canvas_width * 0.92
+    font_size = max(8, preferred_size)
+
+    while True:
+        font = _load_greeting_font(font_size)
+        measured_width = font.getlength(text) + 4  # Allow for the text outline.
+        if measured_width <= max_width or font_size == 8:
+            return font
+
+        scaled_size = int(font_size * max_width / measured_width)
+        font_size = max(8, min(font_size - 1, scaled_size))
+
+
 def _add_greeting(image: Image.Image, time_seconds: float, config: AnimationConfig) -> Image.Image:
     if time_seconds < config.greeting_start_seconds:
         return image
@@ -166,12 +186,12 @@ def _add_greeting(image: Image.Image, time_seconds: float, config: AnimationConf
     draw = ImageDraw.Draw(overlay)
     glow_draw = ImageDraw.Draw(glow)
 
-    font_size = max(12, round(width * 0.092))
-    font = _load_greeting_font(font_size)
-    text = "Merry Christmas"
-    bounds = draw.textbbox((0, 0), text, font=font, stroke_width=1)
+    preferred_font_size = max(12, round(width * 0.092))
+    text = GREETING_TEXT
+    font = _fit_greeting_font(text, width, preferred_font_size)
+    bounds = draw.textbbox((0, 0), text, font=font, stroke_width=2)
     text_width = bounds[2] - bounds[0]
-    x = (width - text_width) // 2
+    x = (width - text_width) // 2 - bounds[0]
     y = max(12, round(height * 0.06))
 
     glow_draw.text((x, y), text, font=font, fill=(255, 201, 145, alpha))
