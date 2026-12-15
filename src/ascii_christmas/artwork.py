@@ -146,7 +146,59 @@ def _draw_tree(
     draw.arc((782, 864, 822, 910), 190, 360, fill=(235, 190, 108), width=6)
 
 
-def _draw_cat(draw: ImageDraw.ImageDraw, *, eyes_open: bool = True) -> None:
+def _draw_window_view(
+    draw: ImageDraw.ImageDraw,
+    lights: list[tuple[int, int, RGBColor, int]],
+    rng: np.random.Generator,
+) -> None:
+    """Paint a snowy night town behind the existing window frame."""
+    left, top, right, bottom = 52, 61, 603, 808
+    sky_top = np.array((8, 15, 34), dtype=np.float32)
+    sky_bottom = np.array((18, 39, 55), dtype=np.float32)
+    for y in range(top, bottom):
+        blend = (y - top) / max(1, bottom - top - 1)
+        color = tuple(np.rint(sky_top * (1 - blend) + sky_bottom * blend).astype(np.uint8))
+        draw.line((left, y, right, y), fill=color)
+
+    moon = (492, 176)
+    lights.append((moon[0], moon[1], (255, 232, 183), 25))
+    draw.ellipse((moon[0] - 25, moon[1] - 25, moon[0] + 25, moon[1] + 25),
+                 fill=(250, 239, 209), outline=(255, 250, 230), width=2)
+    for _ in range(58):
+        x = int(rng.integers(left + 8, right - 8))
+        y = int(rng.integers(top + 10, 610))
+        radius = int(rng.integers(1, 3))
+        shade = int(rng.integers(115, 205))
+        draw.ellipse((x - radius, y - radius, x + radius, y + radius),
+                     fill=(shade, min(225, shade + 10), min(245, shade + 28)))
+
+    buildings = (
+        (58, 650, 122, 808), (126, 590, 190, 808), (196, 675, 255, 808),
+        (262, 620, 340, 808), (348, 682, 407, 808), (414, 600, 482, 808),
+        (489, 658, 602, 808),
+    )
+    for index, (x0, y0, x1, y1) in enumerate(buildings):
+        shade = 17 + (index % 3) * 5
+        draw.rectangle((x0, y0, x1, y1), fill=(shade, shade + 7, shade + 17),
+                       outline=(46, 61, 76), width=2)
+        for wx in range(x0 + 10, x1 - 5, 17):
+            for wy in range(y0 + 18, y1 - 12, 25):
+                if rng.random() < 0.58:
+                    warm = (255, int(rng.integers(174, 218)), int(rng.integers(105, 160)))
+                    draw.rectangle((wx, wy, wx + 6, wy + 11), fill=warm)
+
+    draw.line((left, 772, 145, 760, 205, 775, 274, 758, 345, 770, 425, 756,
+               505, 770, right, 759), fill=(169, 197, 211), width=3, joint="curve")
+    draw.rectangle((left, 779, right, bottom), fill=(9, 20, 34))
+    for _ in range(34):
+        x = int(rng.integers(left + 4, right - 4))
+        y = int(rng.integers(80, 755))
+        radius = int(rng.integers(1, 3))
+        draw.ellipse((x - radius, y - radius, x + radius, y + radius),
+                     fill=(190, 211, 224))
+
+
+def _draw_cat(\n    draw: ImageDraw.ImageDraw,\n    *,\n    eyes_open: bool = True,\n    head_visible: bool = True,\n) -> None:
     fur = (190, 198, 207)
     fur_light = (224, 228, 233)
     fur_shadow = (130, 143, 156)
@@ -175,7 +227,7 @@ def _draw_cat(draw: ImageDraw.ImageDraw, *, eyes_open: bool = True) -> None:
     draw.ellipse((300, 970, 466, 1047), fill=(231, 234, 237))
     draw.ellipse((487, 970, 655, 1047), fill=(231, 234, 237))
 
-    # Head, ears and inner-ear markings.
+    if head_visible:\n        # Head, ears and inner-ear markings.
     draw.polygon([(275, 360), (305, 155), (444, 315)], fill=fur_shadow)
     draw.polygon([(490, 315), (635, 145), (660, 376)], fill=fur_shadow)
     draw.polygon([(300, 330), (319, 202), (411, 320)], fill=inner_ear)
@@ -238,6 +290,7 @@ def create_christmas_artwork(
     *,
     seed: int = 17,
     eyes_open: bool = True,
+    head_visible: bool = True,
 ) -> Image.Image:
     """Create the original cat-and-tree illustration as an RGB image."""
     if len(size) != 2 or size[0] <= 0 or size[1] <= 0:
@@ -257,6 +310,9 @@ def create_christmas_artwork(
 
     rng = np.random.default_rng(seed)
     lights: list[tuple[int, int, RGBColor, int]] = []
+
+    # Snowy town view sits behind the dark window frame.
+    _draw_window_view(draw, lights, rng)
 
     # Window frame and faint horizontal reflections behind the cat.
     draw.rounded_rectangle((45, 54, 610, 815), radius=16, outline=(36, 57, 69), width=5)
@@ -287,7 +343,7 @@ def create_christmas_artwork(
     draw.rectangle((0, 1000, width, 1055), fill=(7, 13, 19))
     draw.line((0, 1000, width, 1000), fill=(40, 58, 59), width=3)
     draw.ellipse((190, 995, 770, 1030), fill=(30, 55, 55))
-    _draw_cat(draw, eyes_open=eyes_open)
+    _draw_cat(draw, eyes_open=eyes_open, head_visible=head_visible)
 
     # A few festive light points in the foreground.
     foreground_lights = [
@@ -359,11 +415,12 @@ def render_ascii_christmas_artwork(
     color: bool = True,
     seed: int = 17,
     eyes_open: bool = True,
+    head_visible: bool = True,
 ) -> Image.Image:
     """Generate the illustration and convert it into ASCII glyph artwork."""
     if columns < 1:
         raise ValueError("columns must be greater than zero")
-    illustration = create_christmas_artwork(size, seed=seed, eyes_open=eyes_open)
+    illustration = create_christmas_artwork(\n        size, seed=seed, eyes_open=eyes_open, head_visible=head_visible\n    )
     return render_ascii_image(
         illustration,
         columns=columns,
