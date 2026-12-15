@@ -70,15 +70,25 @@ def test_paw_light_string_twinkles_over_time():
     assert first.tobytes() != second.tobytes()
 
 
-def test_tail_stays_attached_and_sways_after_the_cat_wakes_up():
-    still = _tail_sway_overlay((180, 320), time_seconds=6.0)
-    awake_a = _tail_sway_overlay((180, 320), time_seconds=7.0)
-    awake_b = _tail_sway_overlay((180, 320), time_seconds=7.5)
-    still_alpha = still.getchannel("A")
+def test_tail_is_ascii_glyphs_attached_to_the_body_and_sways():
+    still = _tail_sway_overlay(
+        (360, 640), time_seconds=6.0, columns=90, font_size=8
+    )
+    awake_a = _tail_sway_overlay(
+        (360, 640), time_seconds=7.0, columns=90, font_size=8
+    )
+    awake_b = _tail_sway_overlay(
+        (360, 640), time_seconds=7.5, columns=90, font_size=8
+    )
+    still_alpha = np.asarray(still.getchannel("A"))
 
-    # The tail root sits inside the right edge of the torso, not in open space.
-    assert still_alpha.getbbox() is not None
-    assert still_alpha.getpixel((108, 212)) > 0
+    # The ASCII layer reaches back into the cat's torso at its attachment point.
+    root_patch = still_alpha[410:440, 208:238]
+    assert np.count_nonzero(root_patch) > 0
+
+    # Rendered glyphs have antialiased pixel values and a transparent background.
+    assert len(np.unique(still_alpha)) > 8
+    assert np.count_nonzero(still_alpha) > 100
     assert awake_a.tobytes() != awake_b.tobytes()
 
 
