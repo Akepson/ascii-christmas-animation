@@ -34,6 +34,23 @@ def test_snowy_town_buildings_remain_visible_in_dark_window():
     assert int(building_pixel.mean()) > 35
 
 
+def test_indoor_room_has_warm_walls_and_a_wooden_floor():
+    artwork = np.asarray(create_christmas_artwork(seed=17))
+    wall_pixel = artwork[432 + 80, 980]
+    floor_pixel = artwork[432 + 1040, 1000]
+
+    assert int(wall_pixel[0]) > int(wall_pixel[2])
+    assert int(floor_pixel[0]) > int(floor_pixel[2])
+
+
+def test_window_is_framed_by_visible_red_curtains():
+    artwork = np.asarray(create_christmas_artwork(seed=17))
+    curtain_pixel = artwork[432 + 200, 60]
+
+    assert int(curtain_pixel[0]) > int(curtain_pixel[1]) * 1.8
+    assert int(curtain_pixel[2]) > int(curtain_pixel[1])
+
+
 def test_head_can_be_rendered_as_an_independent_layer():
     with_head = create_christmas_artwork((360, 640), head_visible=True)
     without_head = create_christmas_artwork((360, 640), head_visible=False)
