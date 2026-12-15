@@ -231,6 +231,16 @@ def _draw_tree(
         draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=color)
         lights.append((x, y, color, radius * 4))
 
+
+    # A fabric tree skirt and dark stand ground the tree on the room floor.
+    draw.ellipse(
+        (760, 974, 1000, 1058),
+        fill=(103, 34, 48),
+        outline=(211, 151, 101),
+        width=5,
+    )
+    draw.arc((778, 986, 982, 1047), 185, 355, fill=(237, 177, 115), width=4)
+
     # A small cluster of brightly wrapped gifts at the foot of the tree.
     _draw_wrapped_gift(
         draw, lights, (724, 914, 812, 990),
@@ -323,6 +333,156 @@ def _draw_window_view(
             (x - radius, y - radius, x + radius, y + radius),
             fill=(212, 230, 246),
         )
+
+
+def _draw_room_shell(draw: ImageDraw.ImageDraw) -> None:
+    """Create the warm wall, skirting board, timber floor and rug of the room."""
+    wall_top = np.array((52, 33, 38), dtype=np.float32)
+    wall_bottom = np.array((82, 45, 39), dtype=np.float32)
+    for y in range(928):
+        blend = y / 927
+        color = tuple(
+            np.rint(wall_top * (1 - blend) + wall_bottom * blend).astype(np.uint8)
+        )
+        draw.line((0, y, 1079, y), fill=color)
+
+    # Very restrained wall-panelling lines remain visible around the tree.
+    for x in (690, 830, 970):
+        draw.line((x, 65, x, 916), fill=(91, 54, 48), width=2)
+    draw.line((0, 74, 1080, 74), fill=(112, 70, 58), width=3)
+
+    # A raised wooden skirting board separates the wall from the floor.
+    draw.rectangle((0, 925, 1079, 952), fill=(77, 42, 35))
+    draw.line((0, 927, 1079, 927), fill=(171, 111, 73), width=4)
+    draw.line((0, 950, 1079, 950), fill=(39, 27, 27), width=3)
+
+    floor_top = np.array((93, 61, 46), dtype=np.float32)
+    floor_bottom = np.array((42, 27, 28), dtype=np.float32)
+    for y in range(953, 1056):
+        blend = (y - 953) / 102
+        color = tuple(
+            np.rint(floor_top * (1 - blend) + floor_bottom * blend).astype(np.uint8)
+        )
+        draw.line((0, y, 1079, y), fill=color)
+
+    # Floorboards converge gently toward the back wall.
+    for y in (979, 1008, 1037):
+        draw.line((0, y, 1079, y), fill=(109, 72, 53), width=2)
+    for x in range(-250, 1400, 150):
+        draw.line((540, 952, x, 1055), fill=(72, 46, 39), width=2)
+
+    # The cat sits on a soft burgundy rug, visibly inside the room.
+    draw.ellipse(
+        (145, 958, 790, 1090),
+        fill=(70, 33, 42),
+        outline=(176, 119, 82),
+        width=8,
+    )
+    draw.ellipse(
+        (169, 972, 766, 1077),
+        outline=(205, 157, 111),
+        width=3,
+    )
+    draw.arc((190, 982, 742, 1066), 190, 350, fill=(131, 76, 67), width=3)
+
+
+def _draw_window_trim(draw: ImageDraw.ImageDraw) -> None:
+    """Give the snowy exterior a distinct, substantial wooden window frame."""
+    draw.rounded_rectangle(
+        (38, 47, 617, 831),
+        radius=18,
+        outline=(39, 24, 23),
+        width=24,
+    )
+    draw.rounded_rectangle(
+        (48, 57, 607, 820),
+        radius=13,
+        outline=(151, 91, 53),
+        width=8,
+    )
+    draw.rounded_rectangle(
+        (57, 66, 598, 810),
+        radius=9,
+        outline=(220, 159, 99),
+        width=3,
+    )
+
+    # Recessed wooden muntins split the exterior into four visible panes.
+    draw.line((325, 66, 325, 810), fill=(43, 27, 25), width=15)
+    draw.line((320, 70, 320, 805), fill=(187, 125, 75), width=4)
+    draw.line((56, 390, 600, 390), fill=(43, 27, 25), width=15)
+    draw.line((60, 385, 596, 385), fill=(187, 125, 75), width=4)
+
+    # Deep sill, with a warm highlight on its inside-facing edge.
+    draw.rounded_rectangle(
+        (25, 805, 634, 850),
+        radius=8,
+        fill=(88, 47, 32),
+        outline=(40, 25, 23),
+        width=5,
+    )
+    draw.line((39, 812, 621, 812), fill=(223, 163, 101), width=5)
+    draw.line((38, 844, 622, 844), fill=(37, 24, 22), width=4)
+
+
+def _draw_curtains(draw: ImageDraw.ImageDraw) -> None:
+    """Frame the window with softly pleated Christmas-red curtains."""
+    # Curtain rail and finials.
+    draw.line((22, 43, 641, 43), fill=(75, 43, 32), width=10)
+    draw.line((28, 39, 635, 39), fill=(214, 159, 98), width=3)
+    for x in (22, 641):
+        draw.ellipse((x - 8, 34, x + 8, 51), fill=(220, 164, 103))
+
+    draw.polygon(
+        [
+            (40, 53), (119, 53), (108, 165), (124, 278),
+            (107, 398), (123, 520), (112, 660), (133, 824), (42, 824),
+        ],
+        fill=(91, 34, 49),
+        outline=(151, 79, 74),
+    )
+    draw.polygon(
+        [
+            (544, 53), (625, 53), (616, 171), (632, 288),
+            (612, 410), (628, 540), (613, 680), (634, 824), (570, 824),
+        ],
+        fill=(91, 34, 49),
+        outline=(151, 79, 74),
+    )
+
+    # Fold highlights and narrow gold tie-backs make the fabric read clearly.
+    for points in (
+        [(58, 65), (73, 220), (61, 400), (79, 610), (88, 810)],
+        [(94, 65), (106, 250), (91, 430), (108, 650), (113, 810)],
+        [(566, 65), (580, 235), (565, 420), (584, 630), (590, 810)],
+        [(604, 65), (614, 245), (600, 430), (616, 650), (619, 810)],
+    ):
+        draw.line(points, fill=(143, 67, 68), width=6, joint="curve")
+    draw.line((48, 474, 116, 491), fill=(223, 166, 105), width=7)
+    draw.line((562, 491, 620, 475), fill=(223, 166, 105), width=7)
+    for cx, cy in ((82, 483), (590, 483)):
+        draw.ellipse((cx - 9, cy - 9, cx + 9, cy + 9), fill=(235, 190, 124))
+
+
+def _draw_radiator(draw: ImageDraw.ImageDraw) -> None:
+    """Add a low radiator beneath the sill to reinforce the indoor setting."""
+    draw.rounded_rectangle(
+        (111, 852, 500, 919),
+        radius=9,
+        fill=(119, 96, 78),
+        outline=(193, 145, 96),
+        width=4,
+    )
+    draw.line((123, 857, 487, 857), fill=(229, 188, 139), width=4)
+    for x in range(130, 487, 26):
+        draw.rounded_rectangle(
+            (x, 864, x + 15, 909),
+            radius=5,
+            fill=(76, 59, 52),
+            outline=(164, 123, 84),
+            width=2,
+        )
+    draw.line((107, 872, 96, 872, 96, 917), fill=(186, 132, 85), width=5)
 
 
 def _draw_cat(
@@ -433,52 +593,24 @@ def create_christmas_artwork(
         raise ValueError("size must be a positive (width, height) pair")
 
     width, height = SCENE_SIZE
-    image = Image.new("RGB", SCENE_SIZE, (5, 8, 16))
+    image = Image.new("RGB", SCENE_SIZE, (55, 35, 38))
     draw = ImageDraw.Draw(image)
 
-    # Deep blue-green night gradient.
-    top = np.array((5, 8, 17), dtype=np.float32)
-    bottom = np.array((13, 26, 29), dtype=np.float32)
-    for y in range(height):
-        blend = y / max(1, height - 1)
-        color = tuple(np.rint(top * (1 - blend) + bottom * blend).astype(np.uint8))
-        draw.line((0, y, width, y), fill=color)
-
+    # Establish the warm indoor room first; the snowy town is painted only
+    # inside the window opening, then framed by timber and curtains.
+    _draw_room_shell(draw)
     rng = np.random.default_rng(seed)
     lights: list[tuple[int, int, RGBColor, int]] = []
-
-    # Snowy town view sits behind the dark window frame.
     _draw_window_view(draw, lights, rng)
-
-    # Window frame and faint horizontal reflections behind the cat.
-    draw.rounded_rectangle((45, 54, 610, 815), radius=16, outline=(64, 87, 108), width=6)
-    draw.line((325, 58, 325, 806), fill=(43, 66, 88), width=4)
-    draw.line((49, 390, 606, 390), fill=(43, 66, 88), width=4)
-    draw.line((60, 110, 590, 110), fill=(58, 82, 103), width=2)
-    draw.line((60, 760, 590, 760), fill=(58, 82, 103), width=2)
-
-    # Distant stars and a few soft window lights.
-    for _ in range(95):
-        x = int(rng.integers(22, 1058))
-        y = int(rng.integers(20, 900))
-        radius = int(rng.integers(1, 3))
-        shade = int(rng.integers(75, 156))
-        color = (shade, min(210, shade + 28), min(225, shade + 48))
-        draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=color)
-
-    for x, y, color in ((108, 188, (255, 205, 132)), (550, 152, (164, 202, 210)),
-                        (578, 296, (255, 189, 113)), (78, 512, (138, 187, 200))):
-        lights.append((x, y, color, 12))
-        draw.ellipse((x - 4, y - 4, x + 4, y + 4), fill=color)
+    _draw_window_trim(draw)
+    _draw_curtains(draw)
+    _draw_radiator(draw)
 
     _draw_tree(draw, lights, rng)
     image = _draw_glows(image, lights)
     draw = ImageDraw.Draw(image)
 
-    # Floor reflection under the tree and cat.
-    draw.rectangle((0, 1000, width, 1055), fill=(7, 13, 19))
-    draw.line((0, 1000, width, 1000), fill=(40, 58, 59), width=3)
-    draw.ellipse((190, 995, 770, 1030), fill=(30, 55, 55))
+    # The cat is layered over the rug and the rest of the indoor room.
     _draw_cat(
         draw,
         eyes_open=eyes_open,
@@ -501,10 +633,10 @@ def create_christmas_artwork(
     # Build a portrait canvas around the original undistorted artwork.
     # This preserves the cat and tree proportions while giving the greeting
     # and floating particles breathing room above and below the scene.
-    portrait = Image.new("RGB", BASE_SIZE, (5, 8, 17))
+    portrait = Image.new("RGB", BASE_SIZE, (11, 7, 11))
     portrait_draw = ImageDraw.Draw(portrait)
-    portrait_top = np.array((5, 8, 17), dtype=np.float32)
-    portrait_bottom = np.array((13, 26, 29), dtype=np.float32)
+    portrait_top = np.array((17, 10, 14), dtype=np.float32)
+    portrait_bottom = np.array((8, 6, 9), dtype=np.float32)
     for y in range(BASE_SIZE[1]):
         blend = y / max(1, BASE_SIZE[1] - 1)
         color = tuple(
@@ -512,21 +644,8 @@ def create_christmas_artwork(
         )
         portrait_draw.line((0, y, BASE_SIZE[0], y), fill=color)
 
-    # Sparse distant stars occupy the negative space around the main scene.
-    background_rng = np.random.default_rng(seed + 101)
-    for _ in range(190):
-        x = int(background_rng.integers(16, BASE_SIZE[0] - 16))
-        if background_rng.random() < 0.58:
-            y = int(background_rng.integers(24, 390))
-        else:
-            y = int(background_rng.integers(1510, BASE_SIZE[1] - 20))
-        radius = int(background_rng.integers(1, 3))
-        brightness = int(background_rng.integers(74, 145))
-        star_color = (brightness, min(205, brightness + 25), min(225, brightness + 42))
-        portrait_draw.ellipse(
-            (x - radius, y - radius, x + radius, y + radius),
-            fill=star_color,
-        )
+    # Keep the space around the room as a quiet warm vignette; snow belongs
+    # outside the glass only, not in the interior margins.
 
     scene_y = (BASE_SIZE[1] - SCENE_SIZE[1]) // 2
     portrait.paste(image, (0, scene_y))
@@ -535,11 +654,11 @@ def create_christmas_artwork(
     portrait_draw = ImageDraw.Draw(portrait)
     portrait_draw.ellipse(
         (165, scene_y + SCENE_SIZE[1] - 4, 940, scene_y + SCENE_SIZE[1] + 74),
-        fill=(10, 25, 29),
+        fill=(25, 14, 17),
     )
     portrait_draw.line(
         (100, scene_y + SCENE_SIZE[1] + 28, 980, scene_y + SCENE_SIZE[1] + 28),
-        fill=(27, 47, 49),
+        fill=(75, 42, 37),
         width=2,
     )
 
