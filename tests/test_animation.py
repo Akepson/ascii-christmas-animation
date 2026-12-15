@@ -3,8 +3,20 @@ import inspect
 import numpy as np
 import pytest
 
-from ascii_christmas.animation import AnimationConfig, iter_animation_frames
+from ascii_christmas.animation import (
+    AnimationConfig,
+    _load_greeting_font,
+    iter_animation_frames,
+)
 from ascii_christmas.artwork import create_christmas_artwork
+
+
+def test_greeting_font_fallback_scales_to_a_readable_size():
+    font = _load_greeting_font(96)
+    bounds = font.getbbox("Merry Christmas")
+
+    assert bounds[3] - bounds[1] >= 60
+    assert font.getlength("Merry Christmas") >= 500
 
 
 def test_artwork_supports_open_and_closed_eye_states():
