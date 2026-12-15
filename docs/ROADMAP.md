@@ -59,16 +59,16 @@ The project is built incrementally. Each phase should be testable before the nex
 - [x] Rebuild the intro with a continuous, high-contrast glowing trail that clearly traces the cat silhouette
 - [x] Reveal the cat from the outline into its full ASCII form with a staged transition and particle pass
 - [x] Build the window view with panes, a moonlit snowy sky, distant buildings and warm lit windows
-- [x] Animate snowfall outside the window and add subtle reflections on the glass
+- [x] Animate denser, brighter snowfall outside the window and add subtle reflections on the glass
 - [ ] Stage the room and Christmas-tree reveal independently from the cat\n- [x] Light the tree star first, then cascade the remaining warm lights downward
-- [x] Add ongoing tree-light twinkle, ornament glints and warm light halos
+- [x] Add ongoing tree-light twinkle, red ornaments, gift boxes, ornament glints and warm light halos
 - [x] Animate the cat waking up with sleepy/closed eyes, head tilt, eyes opening and natural blinks
 - [x] Add a waking head tilt and a tapered ASCII-glyph tail that stays attached to the body while swaying\n- [x] Add a subtle chest-breathing pulse\n- [x] Render the tail with the same ASCII character grid and font as the cat body
 - [ ] Add a more visible full-body bob/idle movement
 - [x] Add the small “mew” moment / mouth expression from the reference
 - [x] Animate the string of colourful lights near the cat’s paws/body
-- [x] Make hearts rise and drift, rather than remaining at fixed positions
-- [x] Reveal “Merry Christmas my Doudounee” progressively with a luminous type-on effect
+- [x] Make ASCII-glyph hearts rise and drift, rather than remaining at fixed positions
+- [x] Reveal “Merry Christmas my Doudounee” progressively as luminous ASCII glyphs
 - [x] Preserve the full-screen composition and final fade to black
 - [x] Keep the source-code panel, Instagram logo, handle and branded outro excluded
 
