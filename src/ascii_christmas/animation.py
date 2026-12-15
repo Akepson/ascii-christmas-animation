@@ -594,10 +594,11 @@ def _window_snow_overlay(
     draw = ImageDraw.Draw(overlay)
     rng = np.random.default_rng(seed + 811)
     for index in range(220):
-        x_base = 62 + ((index * 71) % 535)
-        x_scene = x_base + math.sin(time_seconds * 0.72 + index * 0.31) * 14
-        y_scene = 62 + (
-            (index * 137 + time_seconds * (19 + index % 17)) % 700
+        # Restrict the particles to the exposed glass, inside the curtain and frame edges.
+        x_base = 82 + ((index * 67) % 480)
+        x_scene = x_base + math.sin(time_seconds * 0.72 + index * 0.31) * 10
+        y_scene = 82 + (
+            (index * 137 + time_seconds * (19 + index % 17)) % 690
         )
         # Keep flakes behind the cat silhouette and body rather than over the foreground.
         overlaps_head = x_scene > 245 and 145 < y_scene < 650
@@ -686,7 +687,7 @@ def _window_reflection_overlay(
     overlay = Image.new("RGBA", size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
     drift = math.sin(time_seconds * 0.75) * 18.0
-    for base_x, alpha, line_width in ((115, 18, 5), (185, 11, 3), (548, 10, 4)):
+    for base_x, alpha, line_width in ((125, 18, 5), (205, 11, 3), (525, 10, 4)):
         x = round((base_x + drift) * sx)
         top = round((scene_y + 86) * sy)
         bottom = round((scene_y + (420 if base_x < 200 else 180)) * sy)
