@@ -50,6 +50,23 @@ def test_tail_can_be_rendered_as_an_independent_layer():
     assert with_tail.tobytes() != without_tail.tobytes()
 
 
+def test_christmas_tree_has_visible_red_baubles():
+    artwork = np.asarray(create_christmas_artwork(seed=17))
+    red_bauble = artwork[432 + 300, 824]
+
+    assert int(red_bauble[0]) > int(red_bauble[1]) * 1.8
+    assert int(red_bauble[0]) > int(red_bauble[2]) * 1.8
+
+
+def test_wrapped_gifts_are_visible_at_the_foot_of_the_tree():
+    artwork = np.asarray(create_christmas_artwork(seed=17))
+    red_gift = artwork[432 + 925, 733]
+    green_gift = artwork[432 + 948, 930]
+
+    assert int(red_gift[0]) > int(red_gift[1]) * 1.5
+    assert int(green_gift[1]) > int(green_gift[0]) * 1.4
+
+
 def test_christmas_tree_keeps_a_clear_green_contrast():
     artwork = create_christmas_artwork(seed=10)
     tree_pixel = np.asarray(artwork)[832, 875]
