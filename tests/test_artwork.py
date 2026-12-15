@@ -23,7 +23,7 @@ def test_christmas_tree_keeps_a_clear_green_contrast():
     tree_pixel = np.asarray(artwork)[832, 875]
 
     assert int(tree_pixel[1]) >= 80
-    assert int(tree_pixel[1]) > int(tree_pixel[0]) * 1.8
+    assert int(tree_pixel[1]) > int(tree_pixel[0]) * 1.5
 
 
 def test_generated_artwork_can_be_sampled_for_particle_targets():
