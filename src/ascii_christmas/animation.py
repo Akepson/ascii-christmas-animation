@@ -355,8 +355,10 @@ def _window_snow_overlay(
         x_base = 68 + ((index * 71) % 520)
         x_scene = x_base + math.sin(time_seconds * 0.7 + index) * 11
         y_scene = 76 + ((index * 137 + time_seconds * (15 + index % 13)) % 680)
-        # Keep flakes behind the cat silhouette instead of drawing over its face.
-        if x_scene > 245 and 145 < y_scene < 650:
+        # Keep flakes behind the cat silhouette and body rather than over the foreground.
+        overlaps_head = x_scene > 245 and 145 < y_scene < 650
+        overlaps_body = 250 < x_scene < 710 and 515 < y_scene < 1055
+        if overlaps_head or overlaps_body:
             continue
         x = round(x_scene * sx)
         y = round((scene_y + y_scene) * sy)
@@ -606,7 +608,7 @@ def iter_animation_frames(
     frame_count = config.frame_count
     delta_time = 1.0 / config.fps
     black_canvas = Image.new("RGB", visual_size, (0, 0, 0))
-    black_visual = Image.new("RGB", visual_size, (2, 4, 9))
+    black_visual = Image.new("RGB", visual_size, (0, 0, 0))
 
     for frame_index in range(frame_count):
         time_seconds = frame_index / config.fps
@@ -656,7 +658,8 @@ def iter_animation_frames(
             visual = _add_greeting(visual, time_seconds, config)
 
         frame = visual
-        if crt_processor is not None:
+        # Keep the opening truly black and clean; CRT texture begins with the scene reveal.
+        if crt_processor is not None and time_seconds >= 2.7:
             frame = crt_processor.apply(frame, frame_index=frame_index)
 
         if frame_index == frame_count - 1:
