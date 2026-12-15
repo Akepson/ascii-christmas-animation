@@ -29,13 +29,13 @@ class AnimationConfig:
     """Rendering parameters for the portrait animation."""
 
     canvas_size: tuple[int, int] = (1080, 1920)
-    fps: int = 30
+    fps: int = 60
     duration_seconds: float = 18.0
     particle_count: int = 2600
     ascii_columns: int = 150
     ascii_font_size: int = 10
     reveal_seconds: float = 3.2
-    greeting_start_seconds: float = 9.0
+    greeting_start_seconds: float = 10.0
     fade_start_seconds: float = 16.4
     seed: int = 17
 
