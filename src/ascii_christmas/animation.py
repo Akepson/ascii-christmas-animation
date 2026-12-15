@@ -120,12 +120,30 @@ def _draw_heart(
 
 
 def _load_greeting_font(font_size: int) -> ImageFont.ImageFont:
-    for name in ("DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf"):
+    """Load a scalable greeting font on macOS, Linux and Windows."""
+    font_candidates = (
+        "DejaVuSans-Bold.ttf",
+        "LiberationSans-Bold.ttf",
+        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
+        "C:/Windows/Fonts/arialbd.ttf",
+    )
+    for name in font_candidates:
         try:
             return ImageFont.truetype(name, font_size)
         except OSError:
             continue
-    return ImageFont.load_default()
+
+    # Pillow 10.1+ bundles a scalable Aileron fallback. Calling the
+    # zero-argument form would use a tiny bitmap font on some machines.
+    try:
+        return ImageFont.load_default(size=font_size)
+    except TypeError as error:
+        raise RuntimeError(
+            "A scalable greeting font requires Pillow 10.1 or newer."
+        ) from error
 
 
 def _add_greeting(image: Image.Image, time_seconds: float, config: AnimationConfig) -> Image.Image:
