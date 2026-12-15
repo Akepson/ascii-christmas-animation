@@ -41,8 +41,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--quality",
         type=int,
         choices=range(0, 11),
-        default=8,
-        help="FFmpeg quality from 0 (lower) to 10 (higher).",
+        default=6,
+        help="FFmpeg quality from 0 (smaller file) to 10 (higher quality).",
     )
     parser.add_argument(
         "--no-crt",
