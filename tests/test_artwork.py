@@ -22,7 +22,7 @@ def test_christmas_tree_keeps_a_clear_green_contrast():
     artwork = create_christmas_artwork(seed=10)
     tree_pixel = np.asarray(artwork)[832, 875]
 
-    assert int(tree_pixel[1]) >= 130
+    assert int(tree_pixel[1]) >= 145
     assert int(tree_pixel[1]) > int(tree_pixel[0]) * 1.5
 
 
