@@ -26,7 +26,7 @@ The project is built incrementally. Each phase should be testable before the nex
 - [x] Convert the generated illustration into ASCII glyph artwork
 - [x] Add open and closed cat-eye states
 
-## Phase 4 — Animation timeline (in progress)
+## Phase 4 — Animation timeline
 
 - [x] Build a deterministic frame iterator
 - [x] Reveal the scene with particles converging toward the artwork
@@ -34,22 +34,16 @@ The project is built incrementally. Each phase should be testable before the nex
 - [x] Add a short greeting and floating hearts
 - [x] Scroll the code panel and blink its caret
 - [x] Fade the complete composition to black
-- [ ] Tune the timing against the reference video
 
-## Phase 5 — Lighting and CRT effects
+## Phase 5 — CRT effects and video rendering (in progress)
 
-- [ ] Glow / bloom pass
-- [ ] Scanlines and subtle noise
-- [ ] Controlled flicker and restrained glitch
-- [ ] Keep effects configurable and independent from scene logic
+- [x] Add subtle scanlines, deterministic noise and vignette
+- [x] Stream frames into an H.264 MP4 without buffering the full animation
+- [x] Add a command-line MP4 renderer
+- [ ] Tune export quality and render time on the target machine
+- [ ] Validate the full 1080 × 1920, 30 FPS, 18-second output
 
-## Phase 6 — Video rendering
-
-- [ ] Add MP4 / H.264 encoding
-- [ ] Render at 1080 × 1920 and 30 FPS
-- [ ] Validate output dimensions, duration, frame rate and playback
-
-## Phase 7 — Polish
+## Phase 6 — Polish
 
 - [ ] Compare the render against the reference video
 - [ ] Tune timing, typography, colour and particle density
