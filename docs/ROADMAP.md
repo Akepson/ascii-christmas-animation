@@ -63,7 +63,8 @@ The project is built incrementally. Each phase should be testable before the nex
 - [ ] Stage the room and Christmas-tree reveal independently from the cat\n- [x] Light the tree star first, then cascade the remaining warm lights downward
 - [x] Add ongoing tree-light twinkle, ornament glints and warm light halos
 - [x] Animate the cat waking up with sleepy/closed eyes, head tilt, eyes opening and natural blinks
-- [x] Add a waking head tilt and a tapered tail that stays attached to the body while swaying\n- [x] Add a subtle chest-breathing pulse\n- [ ] Add a more visible full-body bob/idle movement
+- [x] Add a waking head tilt and a tapered ASCII-glyph tail that stays attached to the body while swaying\n- [x] Add a subtle chest-breathing pulse\n- [x] Render the tail with the same ASCII character grid and font as the cat body
+- [ ] Add a more visible full-body bob/idle movement
 - [x] Add the small “mew” moment / mouth expression from the reference
 - [x] Animate the string of colourful lights near the cat’s paws/body
 - [x] Make hearts rise and drift, rather than remaining at fixed positions
