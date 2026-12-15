@@ -41,6 +41,7 @@ The project is built incrementally. Each phase should be testable before the nex
 - [x] Remove the source-code file argument from the render command
 - [x] Tune the default H.264 quality for a smaller, visually acceptable export
 - [x] Validate a 1080 × 1920, 60 FPS, 18-second output
+- [x] Set 60 FPS as the default in the animation configuration and render CLI
 - [ ] Measure render time and peak memory use on the target machine
 - [ ] Decide whether to reproduce the reference soundtrack or create original audio
 
