@@ -14,6 +14,7 @@ from ascii_christmas.artwork import (
     render_ascii_christmas_artwork,
 )
 from ascii_christmas.code_panel import render_code_panel
+from ascii_christmas.effects import CRTConfig, CRTProcessor
 from ascii_christmas.particle_engine import (
     create_particle_state,
     sample_image_targets,
@@ -196,6 +197,8 @@ def _blink_is_active(time_seconds: float) -> bool:
 def iter_animation_frames(
     code_source: str,
     config: AnimationConfig = AnimationConfig(),
+    *,
+    crt_config: CRTConfig | None = CRTConfig(),
 ) -> Iterator[Image.Image]:
     """Yield the complete animation one RGB frame at a time.
 
@@ -225,7 +228,10 @@ def iter_animation_frames(
         velocity_spread=5.0,
         lifetime_range=(
             max(1.0, config.reveal_seconds * 1.5),
-            max(config.reveal_seconds * 1.5 + 0.1, config.duration_seconds * 0.9),
+            max(
+                max(1.0, config.reveal_seconds * 1.5) + 0.1,
+                config.duration_seconds * 0.9,
+            ),
         ),
     )
 
@@ -249,6 +255,11 @@ def iter_animation_frames(
     ascii_closed = ImageOps.fit(ascii_closed, visual_size, method=Image.Resampling.LANCZOS)
 
     code_lines = code_source.splitlines() or [""]
+    crt_processor = (
+        CRTProcessor(config.canvas_size, crt_config, seed=config.seed)
+        if crt_config is not None
+        else None
+    )
     frame_count = config.frame_count
     delta_time = 1.0 / config.fps
     black_visual = Image.new("RGB", visual_size, (2, 4, 9))
@@ -293,6 +304,9 @@ def iter_animation_frames(
             visual_fraction=config.visual_fraction,
             divider_height=config.divider_height,
         )
+
+        if crt_processor is not None:
+            frame = crt_processor.apply(frame, frame_index=frame_index)
 
         fade_end = config.duration_seconds - 1.0 / config.fps
         if time_seconds >= config.fade_start_seconds:

@@ -91,3 +91,24 @@ def test_animation_ends_on_a_black_frame():
 def test_invalid_animation_config_is_rejected(kwargs):
     with pytest.raises(ValueError):
         AnimationConfig(**kwargs)
+
+
+def test_animation_supports_short_durations_less_than_one_second():
+    config = AnimationConfig(
+        canvas_size=(160, 284),
+        fps=2,
+        duration_seconds=1,
+        particle_count=30,
+        ascii_columns=28,
+        ascii_font_size=8,
+        reveal_seconds=0.4,
+        greeting_start_seconds=0.5,
+        fade_start_seconds=0.75,
+        seed=15,
+    )
+    frames = list(
+        iter_animation_frames("print('short')", config, crt_config=None)
+    )
+
+    assert len(frames) == config.frame_count == 2
+    assert all(frame.size == config.canvas_size for frame in frames)

@@ -17,9 +17,13 @@ dependencies = [
 dev = [
   "pytest>=7.4",
 ]
+video = [
+  "imageio-ffmpeg>=0.5",
+]
 
 [project.scripts]
 ascii-christmas = "ascii_christmas.cli:main"
+ascii-christmas-render = "ascii_christmas.video_cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
