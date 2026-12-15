@@ -11,10 +11,11 @@ The repository includes:
 - An ASCII renderer for monochrome and coloured PNG previews.
 - A deterministic particle engine that samples visible image pixels and attracts particles toward their targets.
 - A portrait scene compositor with an upper visual panel and a lower code-editor panel.
-- A Pillow-based Python code-panel renderer with syntax colours, line numbers, source scrolling and a blinking caret.
-- A procedural cat-and-Christmas-tree illustration that can be used as source artwork or converted to ASCII.
+- A Python code-panel renderer with syntax colours, line numbers, source scrolling and a blinking caret.
+- A procedural cat-and-Christmas-tree illustration with open and closed eye states.
+- A deterministic frame iterator that combines the artwork, particle reveal, blinks, greeting, scrolling code panel and final fade.
 
-The scene timeline, facial animation, lighting treatment and video export are the next implementation stages.
+MP4 encoding and the final CRT polish are the next implementation stages.
 
 ## Project targets
 
@@ -55,12 +56,6 @@ python -m pip install -e ".[dev]"
 ascii-christmas path/to/image.png --output output/ascii-preview.png --columns 110 --color
 ~~~
 
-Or run the module directly:
-
-~~~bash
-python -m ascii_christmas path/to/image.png --output output/ascii-preview.png --columns 110 --color
-~~~
-
 ## Generate the Christmas artwork
 
 ~~~python
@@ -76,48 +71,20 @@ ascii_artwork = render_ascii_christmas_artwork()
 ascii_artwork.save("output/christmas-ascii.png")
 ~~~
 
-The artwork generator is deterministic when the same seed is used. It is intentionally separate from the particle engine, so the illustration can be revised without changing simulation code.
-
-## Particle engine API
+## Generate animation frames
 
 ~~~python
-from PIL import Image
+from ascii_christmas.animation import AnimationConfig, iter_animation_frames
 
-from ascii_christmas.particle_engine import (
-    create_particle_state,
-    sample_image_targets,
-    step_particles,
-)
-
-with Image.open("assets/cat.png") as image:
-    targets = sample_image_targets(image, count=2500, seed=42)
-
-particles = create_particle_state(targets, seed=42, spawn_radius=220)
-particles = step_particles(particles, delta_time=1 / 30)
-~~~
-
-## Scene composition and code panel
-
-~~~python
-from PIL import Image
-
-from ascii_christmas.artwork import render_ascii_christmas_artwork
-from ascii_christmas.code_panel import render_code_panel
-from ascii_christmas.scene import compose_vertical_scene
-
-visual = render_ascii_christmas_artwork()
 with open("src/ascii_christmas/artwork.py", encoding="utf-8") as source_file:
-    code_panel = render_code_panel(
-        source_file.read(),
-        filename="artwork.py",
-        start_line=1,
-    )
+    code_source = source_file.read()
 
-frame = compose_vertical_scene(visual, code_panel)
-frame.save("output/layout-preview.png")
+config = AnimationConfig()
+for frame_number, frame in enumerate(iter_animation_frames(code_source, config)):
+    frame.save(f"output/frame-{frame_number:04d}.png")
 ~~~
 
-The code panel accepts start_line, highlight_line and frame_index, so the timeline can scroll source code and animate its caret.
+The frame iterator is deterministic for a fixed configuration and seed. It yields RGB frames at the configured canvas size; a separate video-export module will encode them as MP4.
 
 ## Run the tests
 
@@ -134,6 +101,7 @@ src/ascii_christmas/
   scene.py           Portrait two-panel layout and image compositing
   code_panel.py      Syntax-coloured source-code panel
   artwork.py         Procedural cat and Christmas-tree illustration
+  animation.py       Deterministic frame-by-frame animation timeline
   cli.py             Command-line interface
   __main__.py        python -m entry point
 
@@ -143,6 +111,7 @@ tests/
   test_scene.py
   test_code_panel.py
   test_artwork.py
+  test_animation.py
 
 assets/              Source images and other project assets
 output/              Generated previews and final renders (not committed)
