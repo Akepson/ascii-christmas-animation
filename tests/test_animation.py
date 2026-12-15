@@ -2,6 +2,9 @@ import inspect
 
 import numpy as np
 import pytest
+from PIL import ImageFont
+
+import ascii_christmas.renderer as ascii_renderer
 
 from ascii_christmas.animation import (
     AnimationConfig,
@@ -90,6 +93,25 @@ def test_tail_is_ascii_glyphs_attached_to_the_body_and_sways():
     assert len(np.unique(still_alpha)) > 8
     assert np.count_nonzero(still_alpha) > 100
     assert awake_a.tobytes() != awake_b.tobytes()
+
+
+def test_ascii_tail_attachment_survives_a_proportional_font_fallback(monkeypatch):
+    fallback_font = ImageFont.load_default()
+    monkeypatch.setattr(
+        ascii_renderer,
+        "_load_monospace_font",
+        lambda font_size: fallback_font,
+    )
+
+    tail = _tail_sway_overlay(
+        (360, 640), time_seconds=6.0, columns=90, font_size=8
+    )
+    alpha = np.asarray(tail.getchannel("A"))
+
+    # This is the Mac fallback-font case: a proportional font must not shift
+    # the ASCII tail away from its body attachment point.
+    root_patch = alpha[410:440, 208:238]
+    assert np.count_nonzero(root_patch) > 0
 
 
 def test_window_reflections_and_chest_breathing_are_animated():
