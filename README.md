@@ -10,9 +10,9 @@ The repository includes:
 
 - An ASCII renderer for monochrome and coloured PNG previews.
 - A deterministic particle engine that samples visible image pixels and attracts particles toward their targets.
-- A procedural cat-and-Christmas-tree illustration composed on a full-height portrait canvas.
+- A procedural cat, moonlit winter window, snowy town and Christmas-tree scene composed on a full-height portrait canvas.
 - Open and closed eye states for the cat.
-- A deterministic animation timeline combining the particle reveal, eye blinks, greeting, floating hearts and final fade.
+- A reference-inspired timeline with a traced light-spark intro, falling window snow, twinkling tree lights, a separately animated waking cat, floating hearts, progressive greeting and final fade.
 - Configurable CRT post-processing with scanlines, subtle frame-seeded noise and vignette.
 - Streaming H.264 MP4 export.
 
@@ -21,7 +21,7 @@ The repository includes:
 | Target | Value |
 |---|---:|
 | Canvas | 1080 × 1920 (9:16) |
-| Frame rate | 30 FPS |
+| Frame rate | 60 FPS |
 | Duration | Approximately 18 seconds |
 | Video format | MP4 / H.264 |
 | Composition | Full-screen Christmas scene |
@@ -74,7 +74,7 @@ ascii-christmas-render \
   --output output/christmas-animation.mp4 \
   --width 1080 \
   --height 1920 \
-  --fps 30 \
+  --fps 60 \
   --duration 18
 ~~~
 
