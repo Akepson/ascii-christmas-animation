@@ -51,18 +51,19 @@ The project is built incrementally. Each phase should be testable before the nex
 - [x] Personalize the greeting as “Merry Christmas my Doudounee”
 - [x] Improve tree brightness, ornament colours and glow
 - [ ] Compare timing, framing and effects against the reference video in detail
+- [ ] Increase the moonlit town and window contrast without washing out the ASCII cat
 - [ ] Tune final scene timing and particle density after the reference-recreation work
 
 ## Phase 7 — Reference animation recreation (in progress)
 
-- [x] Rebuild the intro: black opening, a moving glowing spark and a light trail that draws the cat silhouette
+- [x] Rebuild the intro with a continuous, high-contrast glowing trail that clearly traces the cat silhouette
 - [x] Reveal the cat from the outline into its full ASCII form with a staged transition and particle pass
 - [x] Build the window view with panes, a moonlit snowy sky, distant buildings and warm lit windows
 - [x] Animate snowfall outside the window and add subtle reflections on the glass
 - [ ] Stage the room and Christmas-tree reveal independently from the cat\n- [x] Light the tree star first, then cascade the remaining warm lights downward
 - [x] Add ongoing tree-light twinkle, ornament glints and warm light halos
 - [x] Animate the cat waking up with sleepy/closed eyes, head tilt, eyes opening and natural blinks
-- [x] Add a waking head tilt and a gentle swaying tail\n- [x] Add a subtle chest-breathing pulse\n- [ ] Add a more visible full-body bob/idle movement
+- [x] Add a waking head tilt and a tapered tail that stays attached to the body while swaying\n- [x] Add a subtle chest-breathing pulse\n- [ ] Add a more visible full-body bob/idle movement
 - [x] Add the small “mew” moment / mouth expression from the reference
 - [x] Animate the string of colourful lights near the cat’s paws/body
 - [x] Make hearts rise and drift, rather than remaining at fixed positions
