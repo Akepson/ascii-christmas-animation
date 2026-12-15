@@ -198,7 +198,12 @@ def _draw_window_view(
                      fill=(190, 211, 224))
 
 
-def _draw_cat(\n    draw: ImageDraw.ImageDraw,\n    *,\n    eyes_open: bool = True,\n    head_visible: bool = True,\n) -> None:
+def _draw_cat(
+    draw: ImageDraw.ImageDraw,
+    *,
+    eyes_open: bool = True,
+    head_visible: bool = True,
+) -> None:
     fur = (190, 198, 207)
     fur_light = (224, 228, 233)
     fur_shadow = (130, 143, 156)
@@ -227,49 +232,50 @@ def _draw_cat(\n    draw: ImageDraw.ImageDraw,\n    *,\n    eyes_open: bool = Tr
     draw.ellipse((300, 970, 466, 1047), fill=(231, 234, 237))
     draw.ellipse((487, 970, 655, 1047), fill=(231, 234, 237))
 
-    if head_visible:\n        # Head, ears and inner-ear markings.
-    draw.polygon([(275, 360), (305, 155), (444, 315)], fill=fur_shadow)
-    draw.polygon([(490, 315), (635, 145), (660, 376)], fill=fur_shadow)
-    draw.polygon([(300, 330), (319, 202), (411, 320)], fill=inner_ear)
-    draw.polygon([(536, 316), (627, 198), (638, 340)], fill=inner_ear)
-    draw.ellipse((255, 230, 675, 650), fill=fur, outline=(105, 121, 139), width=8)
-    draw.ellipse((278, 248, 648, 625), fill=fur_light)
+    if head_visible:
+        # Head, ears and inner-ear markings.
+        draw.polygon([(275, 360), (305, 155), (444, 315)], fill=fur_shadow)
+        draw.polygon([(490, 315), (635, 145), (660, 376)], fill=fur_shadow)
+        draw.polygon([(300, 330), (319, 202), (411, 320)], fill=inner_ear)
+        draw.polygon([(536, 316), (627, 198), (638, 340)], fill=inner_ear)
+        draw.ellipse((255, 230, 675, 650), fill=fur, outline=(105, 121, 139), width=8)
+        draw.ellipse((278, 248, 648, 625), fill=fur_light)
 
-    # Soft forehead and cheek markings.
-    for x in (385, 455, 525):
-        draw.arc((x - 26, 270, x + 24, 390), 195, 335, fill=fur_shadow, width=7)
-    draw.ellipse((295, 474, 390, 548), fill=(231, 163, 169))
-    draw.ellipse((540, 474, 635, 548), fill=(231, 163, 169))
+        # Soft forehead and cheek markings.
+        for x in (385, 455, 525):
+            draw.arc((x - 26, 270, x + 24, 390), 195, 335, fill=fur_shadow, width=7)
+        draw.ellipse((295, 474, 390, 548), fill=(231, 163, 169))
+        draw.ellipse((540, 474, 635, 548), fill=(231, 163, 169))
 
-    # Large green eyes, dark pupils and catchlights.
-    if eyes_open:
-        eye_white = (228, 237, 224)
-        iris = (72, 155, 108)
-        for cx in (388, 540):
-            draw.ellipse((cx - 48, 393, cx + 48, 506), fill=eye_white, outline=(82, 99, 108), width=4)
-            draw.ellipse((cx - 35, 407, cx + 35, 493), fill=iris, outline=(27, 76, 62), width=3)
-            draw.ellipse((cx - 17, 414, cx + 18, 491), fill=dark)
-            draw.ellipse((cx - 20, 417, cx - 4, 436), fill=(255, 255, 255))
-            draw.ellipse((cx + 11, 454, cx + 21, 465), fill=(218, 238, 225))
-            draw.arc((cx - 49, 390, cx + 49, 509), 190, 350, fill=(72, 84, 94), width=5)
-    else:
-        for cx in (388, 540):
-            draw.arc((cx - 49, 425, cx + 49, 493), 190, 350, fill=dark, width=8)
-            draw.line((cx - 35, 464, cx + 35, 464), fill=fur_shadow, width=5)
+        # Large green eyes, dark pupils and catchlights.
+        if eyes_open:
+            eye_white = (228, 237, 224)
+            iris = (72, 155, 108)
+            for cx in (388, 540):
+                draw.ellipse((cx - 48, 393, cx + 48, 506), fill=eye_white, outline=(82, 99, 108), width=4)
+                draw.ellipse((cx - 35, 407, cx + 35, 493), fill=iris, outline=(27, 76, 62), width=3)
+                draw.ellipse((cx - 17, 414, cx + 18, 491), fill=dark)
+                draw.ellipse((cx - 20, 417, cx - 4, 436), fill=(255, 255, 255))
+                draw.ellipse((cx + 11, 454, cx + 21, 465), fill=(218, 238, 225))
+                draw.arc((cx - 49, 390, cx + 49, 509), 190, 350, fill=(72, 84, 94), width=5)
+        else:
+            for cx in (388, 540):
+                draw.arc((cx - 49, 425, cx + 49, 493), 190, 350, fill=dark, width=8)
+                draw.line((cx - 35, 464, cx + 35, 464), fill=fur_shadow, width=5)
 
-    # Nose, mouth and whiskers.
-    draw.polygon([(451, 535), (477, 535), (464, 554)], fill=(210, 111, 130))
-    draw.line((464, 553, 464, 579), fill=(89, 85, 91), width=5)
-    draw.arc((430, 559, 466, 594), 0, 110, fill=(89, 85, 91), width=4)
-    draw.arc((463, 559, 500, 594), 70, 180, fill=(89, 85, 91), width=4)
-    for side in (-1, 1):
-        origin_x = 430 if side < 0 else 500
-        for offset in (-17, 8, 31):
-            draw.line(
-                (origin_x, 554 + offset, origin_x + side * 115, 540 + offset * 2),
-                fill=(110, 125, 137),
-                width=3,
-            )
+        # Nose, mouth and whiskers.
+        draw.polygon([(451, 535), (477, 535), (464, 554)], fill=(210, 111, 130))
+        draw.line((464, 553, 464, 579), fill=(89, 85, 91), width=5)
+        draw.arc((430, 559, 466, 594), 0, 110, fill=(89, 85, 91), width=4)
+        draw.arc((463, 559, 500, 594), 70, 180, fill=(89, 85, 91), width=4)
+        for side in (-1, 1):
+            origin_x = 430 if side < 0 else 500
+            for offset in (-17, 8, 31):
+                draw.line(
+                    (origin_x, 554 + offset, origin_x + side * 115, 540 + offset * 2),
+                    fill=(110, 125, 137),
+                    width=3,
+                )
 
     # Red scarf and bow at the neck.
     draw.polygon([(287, 657), (642, 657), (610, 727), (323, 727)], fill=(173, 43, 58))
@@ -420,7 +426,9 @@ def render_ascii_christmas_artwork(
     """Generate the illustration and convert it into ASCII glyph artwork."""
     if columns < 1:
         raise ValueError("columns must be greater than zero")
-    illustration = create_christmas_artwork(\n        size, seed=seed, eyes_open=eyes_open, head_visible=head_visible\n    )
+    illustration = create_christmas_artwork(
+        size, seed=seed, eyes_open=eyes_open, head_visible=head_visible
+    )
     return render_ascii_image(
         illustration,
         columns=columns,
