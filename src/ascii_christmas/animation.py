@@ -228,7 +228,10 @@ def iter_animation_frames(
         velocity_spread=5.0,
         lifetime_range=(
             max(1.0, config.reveal_seconds * 1.5),
-            max(config.reveal_seconds * 1.5 + 0.1, config.duration_seconds * 0.9),
+            max(
+                max(1.0, config.reveal_seconds * 1.5) + 0.1,
+                config.duration_seconds * 0.9,
+            ),
         ),
     )
 
