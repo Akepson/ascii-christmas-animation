@@ -337,8 +337,8 @@ def _draw_window_view(
 
 def _draw_room_shell(draw: ImageDraw.ImageDraw) -> None:
     """Create the warm wall, skirting board, timber floor and rug of the room."""
-    wall_top = np.array((52, 33, 38), dtype=np.float32)
-    wall_bottom = np.array((82, 45, 39), dtype=np.float32)
+    wall_top = np.array((91, 57, 58), dtype=np.float32)
+    wall_bottom = np.array((125, 74, 57), dtype=np.float32)
     for y in range(928):
         blend = y / 927
         color = tuple(
@@ -348,16 +348,16 @@ def _draw_room_shell(draw: ImageDraw.ImageDraw) -> None:
 
     # Very restrained wall-panelling lines remain visible around the tree.
     for x in (690, 830, 970):
-        draw.line((x, 65, x, 916), fill=(91, 54, 48), width=2)
-    draw.line((0, 74, 1080, 74), fill=(112, 70, 58), width=3)
+        draw.line((x, 65, x, 916), fill=(151, 91, 69), width=3)
+    draw.line((0, 74, 1080, 74), fill=(184, 116, 79), width=5)
 
     # A raised wooden skirting board separates the wall from the floor.
-    draw.rectangle((0, 925, 1079, 952), fill=(77, 42, 35))
-    draw.line((0, 927, 1079, 927), fill=(171, 111, 73), width=4)
-    draw.line((0, 950, 1079, 950), fill=(39, 27, 27), width=3)
+    draw.rectangle((0, 925, 1079, 952), fill=(104, 57, 42))
+    draw.line((0, 927, 1079, 927), fill=(236, 166, 99), width=6)
+    draw.line((0, 950, 1079, 950), fill=(58, 32, 28), width=4)
 
-    floor_top = np.array((93, 61, 46), dtype=np.float32)
-    floor_bottom = np.array((42, 27, 28), dtype=np.float32)
+    floor_top = np.array((148, 94, 61), dtype=np.float32)
+    floor_bottom = np.array((73, 44, 37), dtype=np.float32)
     for y in range(953, 1056):
         blend = (y - 953) / 102
         color = tuple(
@@ -367,23 +367,23 @@ def _draw_room_shell(draw: ImageDraw.ImageDraw) -> None:
 
     # Floorboards converge gently toward the back wall.
     for y in (979, 1008, 1037):
-        draw.line((0, y, 1079, y), fill=(109, 72, 53), width=2)
+        draw.line((0, y, 1079, y), fill=(143, 92, 63), width=3)
     for x in range(-250, 1400, 150):
-        draw.line((540, 952, x, 1055), fill=(72, 46, 39), width=2)
+        draw.line((540, 952, x, 1055), fill=(91, 53, 43), width=3)
 
     # The cat sits on a soft burgundy rug, visibly inside the room.
     draw.ellipse(
         (145, 958, 790, 1090),
-        fill=(70, 33, 42),
-        outline=(176, 119, 82),
-        width=8,
+        fill=(96, 39, 51),
+        outline=(230, 162, 94),
+        width=10,
     )
     draw.ellipse(
         (169, 972, 766, 1077),
-        outline=(205, 157, 111),
-        width=3,
+        outline=(245, 192, 124),
+        width=4,
     )
-    draw.arc((190, 982, 742, 1066), 190, 350, fill=(131, 76, 67), width=3)
+    draw.arc((190, 982, 742, 1066), 190, 350, fill=(174, 99, 78), width=4)
 
 
 def _draw_window_trim(draw: ImageDraw.ImageDraw) -> None:
@@ -397,32 +397,32 @@ def _draw_window_trim(draw: ImageDraw.ImageDraw) -> None:
     draw.rounded_rectangle(
         (48, 57, 607, 820),
         radius=13,
-        outline=(151, 91, 53),
-        width=8,
+        outline=(196, 119, 64),
+        width=12,
     )
     draw.rounded_rectangle(
         (57, 66, 598, 810),
         radius=9,
-        outline=(220, 159, 99),
-        width=3,
+        outline=(255, 190, 115),
+        width=5,
     )
 
     # Recessed wooden muntins split the exterior into four visible panes.
     draw.line((325, 66, 325, 810), fill=(43, 27, 25), width=15)
-    draw.line((320, 70, 320, 805), fill=(187, 125, 75), width=4)
+    draw.line((320, 70, 320, 805), fill=(232, 157, 91), width=7)
     draw.line((56, 390, 600, 390), fill=(43, 27, 25), width=15)
-    draw.line((60, 385, 596, 385), fill=(187, 125, 75), width=4)
+    draw.line((60, 385, 596, 385), fill=(232, 157, 91), width=7)
 
     # Deep sill, with a warm highlight on its inside-facing edge.
     draw.rounded_rectangle(
         (25, 805, 634, 850),
         radius=8,
-        fill=(88, 47, 32),
-        outline=(40, 25, 23),
-        width=5,
+        fill=(127, 70, 43),
+        outline=(49, 28, 25),
+        width=7,
     )
-    draw.line((39, 812, 621, 812), fill=(223, 163, 101), width=5)
-    draw.line((38, 844, 622, 844), fill=(37, 24, 22), width=4)
+    draw.line((39, 812, 621, 812), fill=(255, 197, 121), width=7)
+    draw.line((38, 844, 622, 844), fill=(57, 31, 27), width=5)
 
 
 def _draw_curtains(draw: ImageDraw.ImageDraw) -> None:
@@ -438,8 +438,8 @@ def _draw_curtains(draw: ImageDraw.ImageDraw) -> None:
             (40, 53), (119, 53), (108, 165), (124, 278),
             (107, 398), (123, 520), (112, 660), (133, 824), (42, 824),
         ],
-        fill=(91, 34, 49),
-        outline=(151, 79, 74),
+        fill=(148, 37, 57),
+        outline=(226, 112, 92),
     )
     draw.polygon(
         [
@@ -457,7 +457,7 @@ def _draw_curtains(draw: ImageDraw.ImageDraw) -> None:
         [(566, 65), (580, 235), (565, 420), (584, 630), (590, 810)],
         [(604, 65), (614, 245), (600, 430), (616, 650), (619, 810)],
     ):
-        draw.line(points, fill=(143, 67, 68), width=6, joint="curve")
+        draw.line(points, fill=(224, 94, 91), width=8, joint="curve")
     draw.line((48, 474, 116, 491), fill=(223, 166, 105), width=7)
     draw.line((562, 491, 620, 475), fill=(223, 166, 105), width=7)
     for cx, cy in ((82, 483), (590, 483)):
@@ -469,18 +469,18 @@ def _draw_radiator(draw: ImageDraw.ImageDraw) -> None:
     draw.rounded_rectangle(
         (111, 852, 500, 919),
         radius=9,
-        fill=(119, 96, 78),
-        outline=(193, 145, 96),
-        width=4,
+        fill=(166, 128, 99),
+        outline=(238, 183, 117),
+        width=6,
     )
-    draw.line((123, 857, 487, 857), fill=(229, 188, 139), width=4)
+    draw.line((123, 857, 487, 857), fill=(255, 214, 157), width=6)
     for x in range(130, 487, 26):
         draw.rounded_rectangle(
             (x, 864, x + 15, 909),
             radius=5,
-            fill=(76, 59, 52),
-            outline=(164, 123, 84),
-            width=2,
+            fill=(95, 67, 54),
+            outline=(216, 154, 94),
+            width=3,
         )
     draw.line((107, 872, 96, 872, 96, 917), fill=(186, 132, 85), width=5)
 
@@ -633,33 +633,60 @@ def create_christmas_artwork(
     # Build a portrait canvas around the original undistorted artwork.
     # This preserves the cat and tree proportions while giving the greeting
     # and floating particles breathing room above and below the scene.
-    portrait = Image.new("RGB", BASE_SIZE, (11, 7, 11))
+    scene_y = (BASE_SIZE[1] - SCENE_SIZE[1]) // 2
+    portrait = Image.new("RGB", BASE_SIZE, (72, 44, 47))
     portrait_draw = ImageDraw.Draw(portrait)
-    portrait_top = np.array((17, 10, 14), dtype=np.float32)
-    portrait_bottom = np.array((8, 6, 9), dtype=np.float32)
+
+    # Extend the same room beyond the central artwork: the empty upper area is
+    # the warm wall, while the lower portrait area continues as timber flooring.
+    wall_top = np.array((62, 38, 43), dtype=np.float32)
+    wall_bottom = np.array((91, 57, 58), dtype=np.float32)
+    floor_top = np.array((73, 44, 37), dtype=np.float32)
+    floor_bottom = np.array((94, 57, 40), dtype=np.float32)
+    scene_bottom = scene_y + SCENE_SIZE[1]
     for y in range(BASE_SIZE[1]):
-        blend = y / max(1, BASE_SIZE[1] - 1)
-        color = tuple(
-            np.rint(portrait_top * (1 - blend) + portrait_bottom * blend).astype(np.uint8)
-        )
+        if y < scene_y:
+            blend = y / max(1, scene_y)
+            color = tuple(
+                np.rint(wall_top * (1 - blend) + wall_bottom * blend).astype(np.uint8)
+            )
+        elif y >= scene_bottom:
+            blend = (y - scene_bottom) / max(1, BASE_SIZE[1] - scene_bottom - 1)
+            color = tuple(
+                np.rint(floor_top * (1 - blend) + floor_bottom * blend).astype(np.uint8)
+            )
+        else:
+            color = (72, 44, 45)
         portrait_draw.line((0, y, BASE_SIZE[0], y), fill=color)
 
-    # Keep the space around the room as a quiet warm vignette; snow belongs
-    # outside the glass only, not in the interior margins.
+    # Subtle wall panelling and a ceiling cornice make the upper negative space
+    # feel like part of the same living room instead of a black letterbox.
+    portrait_draw.line((0, 54, BASE_SIZE[0], 54), fill=(176, 112, 78), width=5)
+    portrait_draw.line((0, 74, BASE_SIZE[0], 74), fill=(88, 54, 51), width=3)
+    for x in (74, 350, 720, 1006):
+        portrait_draw.line((x, 86, x, scene_y - 22), fill=(119, 72, 65), width=3)
 
-    scene_y = (BASE_SIZE[1] - SCENE_SIZE[1]) // 2
+    # Extend floorboard seams beyond the lower edge of the scene.
+    for y in (1570, 1675, 1780, 1885):
+        portrait_draw.line((0, y, BASE_SIZE[0], y), fill=(132, 81, 57), width=3)
+    for x in (150, 390, 650, 900):
+        portrait_draw.line(
+            (540, scene_bottom, x, BASE_SIZE[1]),
+            fill=(80, 48, 39),
+            width=3,
+        )
     portrait.paste(image, (0, scene_y))
 
     # A restrained floor reflection continues into the lower portrait area.
     portrait_draw = ImageDraw.Draw(portrait)
     portrait_draw.ellipse(
         (165, scene_y + SCENE_SIZE[1] - 4, 940, scene_y + SCENE_SIZE[1] + 74),
-        fill=(25, 14, 17),
+        fill=(42, 25, 27),
     )
     portrait_draw.line(
         (100, scene_y + SCENE_SIZE[1] + 28, 980, scene_y + SCENE_SIZE[1] + 28),
-        fill=(75, 42, 37),
-        width=2,
+        fill=(132, 81, 57),
+        width=3,
     )
 
     if size != BASE_SIZE:
