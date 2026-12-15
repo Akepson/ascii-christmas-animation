@@ -148,13 +148,13 @@ def _add_greeting(image: Image.Image, time_seconds: float, config: AnimationConf
     draw = ImageDraw.Draw(overlay)
     glow_draw = ImageDraw.Draw(glow)
 
-    font_size = max(12, round(width * 0.064))
+    font_size = max(12, round(width * 0.092))
     font = _load_greeting_font(font_size)
     text = "Merry Christmas"
     bounds = draw.textbbox((0, 0), text, font=font, stroke_width=1)
     text_width = bounds[2] - bounds[0]
     x = (width - text_width) // 2
-    y = max(12, round(height * 0.035))
+    y = max(12, round(height * 0.06))
 
     glow_draw.text((x, y), text, font=font, fill=(255, 201, 145, alpha))
     glow = glow.filter(ImageFilter.GaussianBlur(max(3, width // 120)))
@@ -165,7 +165,7 @@ def _add_greeting(image: Image.Image, time_seconds: float, config: AnimationConf
         text,
         font=font,
         fill=(255, 241, 218, alpha),
-        stroke_width=1,
+        stroke_width=2,
         stroke_fill=(244, 173, 132, alpha),
     )
 
