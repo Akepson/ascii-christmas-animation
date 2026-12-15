@@ -431,7 +431,7 @@ def _window_reflection_overlay(
     scene_y = (1920 - 1056) // 2
     overlay = Image.new("RGBA", size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
-    drift = math.sin(time_seconds * 0.32) * 7.0
+    drift = math.sin(time_seconds * 0.75) * 18.0
     for base_x, alpha, line_width in ((115, 18, 5), (185, 11, 3), (548, 10, 4)):
         x = round((base_x + drift) * sx)
         top = round((scene_y + 86) * sy)
