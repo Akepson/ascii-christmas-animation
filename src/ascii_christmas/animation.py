@@ -257,10 +257,33 @@ def _prepare_ascii_greeting(
         stroke_fill=255,
     )
 
+    # Give the message a little more vertical resolution so each letter
+    # remains recognisable when it is built from ASCII glyphs.
+    original_bounds = mask.getbbox()
+    if original_bounds is None:
+        raise RuntimeError("The greeting text mask is empty")
+    text_shape = mask.crop(original_bounds)
+    text_shape = text_shape.resize(
+        (
+            text_shape.width,
+            max(text_shape.height, round(text_shape.height * 1.4)),
+        ),
+        Image.Resampling.LANCZOS,
+    )
+    ascii_mask = Image.new("L", config.canvas_size, 0)
+    ascii_mask.paste(text_shape, (original_bounds[0], y))
+
+    # Use a finer ASCII grid for the title than for the illustration, keeping
+    # the complete phrase easy to read on a phone without switching back to
+    # a conventional vector-font overlay.
+    greeting_columns = max(
+        config.ascii_columns,
+        min(width // 3, config.ascii_columns * 2),
+    )
     ascii_text = _render_ascii_mask(
-        mask,
+        ascii_mask,
         color=(255, 242, 220),
-        columns=config.ascii_columns,
+        columns=greeting_columns,
         font_size=config.ascii_font_size,
     )
     alpha = ascii_text.getchannel("A")
@@ -293,7 +316,7 @@ def _prepare_ascii_heart_sprite(
     heart = _render_ascii_mask(
         mask,
         color=color,
-        columns=18,
+        columns=14,
         font_size=font_size,
     )
     bounds = heart.getchannel("A").getbbox()
