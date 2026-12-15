@@ -392,6 +392,137 @@ def _tree_twinkle_overlay(
     return glow.filter(ImageFilter.GaussianBlur(max(4, round(width * 0.008))))
 
 
+def _tree_cascade_overlay(
+    size: tuple[int, int],
+    time_seconds: float,
+) -> Image.Image:
+    """Light the star first, then let warm lights cascade down the tree."""
+    width, height = size
+    sx, sy = width / 1080.0, height / 1920.0
+    scene_y = (1920 - 1056) // 2
+    lights = (
+        (875, 104, 3.45), (850, 250, 3.62), (905, 365, 3.78),
+        (790, 500, 3.94), (955, 615, 4.10), (825, 730, 4.26),
+        (930, 830, 4.42),
+    )
+    glow = Image.new("RGBA", size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(glow)
+    for index, (x_scene, y_scene, start) in enumerate(lights):
+        pulse = _smoothstep((time_seconds - start) / 0.22)
+        shimmer = 0.72 + 0.28 * ((math.sin(time_seconds * 4.1 + index) + 1.0) / 2.0)
+        alpha = int(145 * pulse * shimmer)
+        if alpha <= 0:
+            continue
+        x, y = round(x_scene * sx), round((scene_y + y_scene) * sy)
+        radius = max(3, round((9 if index == 0 else 6) * sx))
+        color = (255, 231, 173, alpha) if index == 0 else (255, 190, 94, alpha)
+        draw.ellipse((x - radius * 2, y - radius * 2,
+                      x + radius * 2, y + radius * 2), fill=color)
+    return glow.filter(ImageFilter.GaussianBlur(max(5, round(width * 0.012))))
+
+
+def _window_reflection_overlay(
+    size: tuple[int, int],
+    time_seconds: float,
+) -> Image.Image:
+    """Add slow, faint glass reflections without obscuring the cat."""
+    width, height = size
+    sx, sy = width / 1080.0, height / 1920.0
+    scene_y = (1920 - 1056) // 2
+    overlay = Image.new("RGBA", size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    drift = math.sin(time_seconds * 0.32) * 7.0
+    for base_x, alpha, line_width in ((115, 18, 5), (185, 11, 3), (548, 10, 4)):
+        x = round((base_x + drift) * sx)
+        top = round((scene_y + 86) * sy)
+        bottom = round((scene_y + (420 if base_x < 200 else 180)) * sy)
+        draw.line((x, top, x + round(14 * sx), bottom),
+                  fill=(196, 220, 237, alpha),
+                  width=max(1, round(line_width * sx)))
+    return overlay.filter(ImageFilter.GaussianBlur(max(2, round(width * 0.003))))
+
+
+def _colourful_light_string_overlay(
+    size: tuple[int, int],
+    time_seconds: float,
+) -> Image.Image:
+    """Animate a delicate string of coloured bulbs around the cat's paws."""
+    width, height = size
+    sx, sy = width / 1080.0, height / 1920.0
+    scene_y = (1920 - 1056) // 2
+    glow = Image.new("RGBA", size, (0, 0, 0, 0))
+    cores = Image.new("RGBA", size, (0, 0, 0, 0))
+    glow_draw, core_draw = ImageDraw.Draw(glow), ImageDraw.Draw(cores)
+    cable = [(220, 916), (305, 895), (405, 925), (510, 902), (620, 920), (690, 905)]
+    cable_points = [(round(x * sx), round((scene_y + y) * sy)) for x, y in cable]
+    core_draw.line(cable_points, fill=(107, 129, 111, 190), width=max(1, round(3 * sx)), joint="curve")
+
+    bulbs = (
+        (240, 912, (90, 210, 170)), (325, 903, (255, 205, 105)),
+        (410, 919, (245, 110, 125)), (500, 908, (115, 185, 255)),
+        (590, 915, (255, 210, 120)), (670, 908, (140, 220, 155)),
+    )
+    for index, (x_scene, y_scene, color) in enumerate(bulbs):
+        pulse = 0.35 + 0.65 * ((math.sin(time_seconds * 3.0 + index * 1.35) + 1.0) / 2.0)
+        alpha = int(80 + pulse * 150)
+        x, y = round(x_scene * sx), round((scene_y + y_scene) * sy)
+        radius = max(2, round(5 * sx))
+        glow_radius = radius * 3
+        glow_draw.ellipse((x - glow_radius, y - glow_radius,
+                           x + glow_radius, y + glow_radius),
+                          fill=(*color, int(alpha * 0.66)))
+        core_draw.ellipse((x - radius, y - radius, x + radius, y + radius),
+                          fill=(*color, alpha))
+    glow = glow.filter(ImageFilter.GaussianBlur(max(3, round(width * 0.006))))
+    return Image.alpha_composite(glow, cores)
+
+
+def _tail_sway_overlay(
+    size: tuple[int, int],
+    time_seconds: float,
+) -> Image.Image:
+    """Give the exposed tail tip a gentle side-to-side swish."""
+    width, height = size
+    sx, sy = width / 1080.0, height / 1920.0
+    scene_y = (1920 - 1056) // 2
+    wake = _smoothstep((time_seconds - 6.8) / 0.6)
+    offset = math.sin((time_seconds - 6.8) * 2.7) * 19.0 * wake
+    points = (
+        (735, 775), (780 + offset * 0.45, 742 + offset * 0.25),
+        (798 + offset, 680 + offset), (770 + offset * 1.15, 635 + offset * 0.8),
+    )
+    scaled = [(round(x * sx), round((scene_y + y) * sy)) for x, y in points]
+    overlay = Image.new("RGBA", size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    if wake > 0:
+        draw.line(scaled, fill=(105, 118, 132, 220), width=max(7, round(34 * sx)), joint="curve")
+        draw.line(scaled, fill=(190, 198, 207, 238), width=max(5, round(25 * sx)), joint="curve")
+        tip_x, tip_y = scaled[-1]
+        draw.ellipse((tip_x - max(2, round(4 * sx)), tip_y - max(2, round(4 * sy)),
+                      tip_x + max(2, round(4 * sx)), tip_y + max(2, round(4 * sy))),
+                     fill=(232, 236, 241, 230))
+    return overlay
+
+
+def _body_breath_overlay(
+    size: tuple[int, int],
+    time_seconds: float,
+) -> Image.Image:
+    """Add a barely visible breathing pulse to the cat's chest."""
+    width, height = size
+    sx, sy = width / 1080.0, height / 1920.0
+    scene_y = (1920 - 1056) // 2
+    pulse = (math.sin(time_seconds * 1.8) + 1.0) / 2.0
+    radius_x = round((57 + pulse * 7) * sx)
+    radius_y = round((43 + pulse * 5) * sy)
+    cx, cy = round(470 * sx), round((scene_y + 850) * sy)
+    overlay = Image.new("RGBA", size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    draw.ellipse((cx - radius_x, cy - radius_y, cx + radius_x, cy + radius_y),
+                 fill=(250, 246, 238, int(7 + pulse * 7)))
+    return overlay
+
+
 def _add_greeting(image: Image.Image, time_seconds: float, config: AnimationConfig) -> Image.Image:
     if time_seconds < config.greeting_start_seconds:
         return image
@@ -506,8 +637,20 @@ def iter_animation_frames(
         if time_seconds >= 3.7:
             snow = _window_snow_overlay(visual_size, time_seconds, config.seed)
             visual = Image.alpha_composite(visual.convert("RGBA"), snow).convert("RGB")
+            reflections = _window_reflection_overlay(visual_size, time_seconds)
+            visual = Image.alpha_composite(visual.convert("RGBA"), reflections).convert("RGB")
+            cascade = _tree_cascade_overlay(visual_size, time_seconds)
+            visual = Image.alpha_composite(visual.convert("RGBA"), cascade).convert("RGB")
             twinkles = _tree_twinkle_overlay(visual_size, time_seconds)
             visual = Image.alpha_composite(visual.convert("RGBA"), twinkles).convert("RGB")
+            light_string = _colourful_light_string_overlay(visual_size, time_seconds)
+            visual = Image.alpha_composite(visual.convert("RGBA"), light_string).convert("RGB")
+
+        if time_seconds >= 6.8:
+            tail = _tail_sway_overlay(visual_size, time_seconds)
+            visual = Image.alpha_composite(visual.convert("RGBA"), tail).convert("RGB")
+            breathing = _body_breath_overlay(visual_size, time_seconds)
+            visual = Image.alpha_composite(visual.convert("RGBA"), breathing).convert("RGB")
 
         if time_seconds >= 9.8:
             visual = _add_greeting(visual, time_seconds, config)
