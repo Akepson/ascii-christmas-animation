@@ -51,6 +51,17 @@ def test_window_is_framed_by_visible_red_curtains():
     assert int(curtain_pixel[2]) > int(curtain_pixel[1])
 
 
+def test_portrait_canvas_extends_the_room_wall_and_floor():
+    artwork = np.asarray(create_christmas_artwork(seed=17))
+    upper_wall = artwork[150, 900]
+    lower_floor = artwork[1750, 900]
+
+    assert int(upper_wall[0]) > int(upper_wall[2])
+    assert int(upper_wall.mean()) > 35
+    assert int(lower_floor[0]) > int(lower_floor[2])
+    assert int(lower_floor.mean()) > 35
+
+
 def test_head_can_be_rendered_as_an_independent_layer():
     with_head = create_christmas_artwork((360, 640), head_visible=True)
     without_head = create_christmas_artwork((360, 640), head_visible=False)
