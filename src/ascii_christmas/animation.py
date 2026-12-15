@@ -389,7 +389,7 @@ def _tree_twinkle_overlay(
         draw.ellipse((x - radius * 2, y - radius * 2,
                       x + radius * 2, y + radius * 2),
                      fill=(255, 196, 103, alpha))
-    return glow.filter(ImageFilter.GaussianBlur(max(4, round(width * 0.008)))
+    return glow.filter(ImageFilter.GaussianBlur(max(4, round(width * 0.008))))
 
 
 def _add_greeting(image: Image.Image, time_seconds: float, config: AnimationConfig) -> Image.Image:
@@ -491,7 +491,7 @@ def iter_animation_frames(
         intro = _intro_outline_overlay(visual_size, time_seconds)
         intro_alpha = 1.0 - _smoothstep((time_seconds - 2.7) / 0.85)
         if intro_alpha > 0:
-            intro.putalpha(int(intro.getchannel("A").getextrema()[1] * intro_alpha))
+            intro.putalpha(intro.getchannel("A").point(\n                lambda value: int(value * intro_alpha)\n            ))
             visual = Image.alpha_composite(visual.convert("RGBA"), intro).convert("RGB")
 
         particle_window = _smoothstep((time_seconds - 2.55) / 0.55) * (
