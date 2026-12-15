@@ -156,7 +156,7 @@ def _add_greeting(image: Image.Image, time_seconds: float, config: AnimationConf
     draw = ImageDraw.Draw(overlay)
     glow_draw = ImageDraw.Draw(glow)
 
-    font_size = max(22, round(width * 0.064))
+    font_size = max(12, round(width * 0.064))
     font = _load_greeting_font(font_size)
     text = "Merry Christmas"
     bounds = draw.textbbox((0, 0), text, font=font, stroke_width=1)
@@ -308,8 +308,10 @@ def iter_animation_frames(
         if crt_processor is not None:
             frame = crt_processor.apply(frame, frame_index=frame_index)
 
-        fade_end = config.duration_seconds - 1.0 / config.fps
-        if time_seconds >= config.fade_start_seconds:
+        if frame_index == frame_count - 1:
+            frame = black_canvas.copy()
+        elif time_seconds >= config.fade_start_seconds:
+            fade_end = config.duration_seconds - 1.0 / config.fps
             fade_progress = _smoothstep(
                 (time_seconds - config.fade_start_seconds)
                 / max(1.0 / config.fps, fade_end - config.fade_start_seconds)
