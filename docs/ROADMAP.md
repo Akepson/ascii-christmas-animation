@@ -51,7 +51,7 @@ The project is built incrementally. Each phase should be testable before the nex
 - [x] Personalize the greeting as “Merry Christmas my Doudounee”
 - [x] Improve tree brightness, ornament colours and glow
 - [ ] Compare timing, framing and effects against the reference video in detail
-- [ ] Increase the moonlit town and window contrast without washing out the ASCII cat
+- [x] Increase the moonlit town and window contrast without washing out the ASCII cat
 - [ ] Tune final scene timing and particle density after the reference-recreation work
 
 ## Phase 7 — Reference animation recreation (in progress)
