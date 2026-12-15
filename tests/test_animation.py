@@ -77,8 +77,8 @@ def test_tail_sways_after_the_cat_wakes_up():
 
 
 def test_window_reflections_and_chest_breathing_are_animated():
-    reflection_a = _window_reflection_overlay((180, 320), time_seconds=4.0)
-    reflection_b = _window_reflection_overlay((180, 320), time_seconds=5.0)
+    reflection_a = _window_reflection_overlay((540, 960), time_seconds=4.0)
+    reflection_b = _window_reflection_overlay((540, 960), time_seconds=5.0)
     breath_a = _body_breath_overlay((180, 320), time_seconds=4.0)
     breath_b = _body_breath_overlay((180, 320), time_seconds=5.0)
 
