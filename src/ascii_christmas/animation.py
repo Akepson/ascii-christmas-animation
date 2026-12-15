@@ -595,7 +595,7 @@ def _window_snow_overlay(
     rng = np.random.default_rng(seed + 811)
     for index in range(220):
         # Restrict the particles to the exposed glass, inside the curtain and frame edges.
-        x_base = 82 + ((index * 67) % 480)
+        x_base = 145 + ((index * 67) % 375)
         x_scene = x_base + math.sin(time_seconds * 0.72 + index * 0.31) * 10
         y_scene = 82 + (
             (index * 137 + time_seconds * (19 + index % 17)) % 690
@@ -687,7 +687,7 @@ def _window_reflection_overlay(
     overlay = Image.new("RGBA", size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
     drift = math.sin(time_seconds * 0.75) * 18.0
-    for base_x, alpha, line_width in ((125, 18, 5), (205, 11, 3), (525, 10, 4)):
+    for base_x, alpha, line_width in ((150, 18, 5), (250, 11, 3), (510, 10, 4)):
         x = round((base_x + drift) * sx)
         top = round((scene_y + 86) * sy)
         bottom = round((scene_y + (420 if base_x < 200 else 180)) * sy)
