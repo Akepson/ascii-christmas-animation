@@ -166,62 +166,279 @@ def _fit_greeting_font(
         font_size = max(8, min(font_size - 1, scaled_size))
 
 
+
+def _cat_eyes_open(time_seconds: float) -> bool:
+    """Keep the cat sleepy during the reveal, then blink naturally."""
+    if time_seconds < 6.8:
+        return False
+    blink_windows = ((8.95, 0.18), (11.85, 0.16), (14.55, 0.19), (15.75, 0.15))
+    return not any(start <= time_seconds < start + duration for start, duration in blink_windows)
+
+
+def _prepare_head_layers(
+    config: AnimationConfig,
+) -> tuple[Image.Image, Image.Image, Image.Image, tuple[int, int, int, int]]:
+    """Render a headless ASCII base and transparent open/closed head sprites."""
+    size = config.canvas_size
+    width, height = size
+    sx, sy = width / 1080.0, height / 1920.0
+    scene_y = (1920 - 1056) // 2
+
+    base = render_ascii_christmas_artwork(
+        size, columns=config.ascii_columns, font_size=config.ascii_font_size,
+        color=True, seed=config.seed, eyes_open=False, head_visible=False,
+    )
+    opened = render_ascii_christmas_artwork(
+        size, columns=config.ascii_columns, font_size=config.ascii_font_size,
+        color=True, seed=config.seed, eyes_open=True, head_visible=True,
+    )
+    closed = render_ascii_christmas_artwork(
+        size, columns=config.ascii_columns, font_size=config.ascii_font_size,
+        color=True, seed=config.seed, eyes_open=False, head_visible=True,
+    )
+    base = ImageOps.fit(base, size, method=Image.Resampling.LANCZOS)
+    opened = ImageOps.fit(opened, size, method=Image.Resampling.LANCZOS)
+    closed = ImageOps.fit(closed, size, method=Image.Resampling.LANCZOS)
+
+    box = (
+        round(235 * sx), round((scene_y + 125) * sy),
+        round(700 * sx), round((scene_y + 680) * sy),
+    )
+    mask = Image.new("L", size, 0)
+    mask_draw = ImageDraw.Draw(mask)
+
+    def point(x: float, y: float) -> tuple[int, int]:
+        return round(x * sx), round((scene_y + y) * sy)
+
+    mask_draw.polygon([point(x, y) for x, y in ((275, 360), (305, 155), (444, 315))],
+                      fill=255)
+    mask_draw.polygon([point(x, y) for x, y in ((490, 315), (635, 145), (660, 376))],
+                      fill=255)
+    ellipse = (
+        round(255 * sx), round((scene_y + 230) * sy),
+        round(675 * sx), round((scene_y + 650) * sy),
+    )
+    mask_draw.ellipse(ellipse, fill=255)
+    head_mask = mask.crop(box)
+
+    open_sprite = opened.crop(box).convert("RGBA")
+    open_sprite.putalpha(head_mask)
+    closed_sprite = closed.crop(box).convert("RGBA")
+    closed_sprite.putalpha(head_mask)
+    return base, open_sprite, closed_sprite, box
+
+
+def _compose_animated_cat_head(
+    base: Image.Image,
+    open_sprite: Image.Image,
+    closed_sprite: Image.Image,
+    box: tuple[int, int, int, int],
+    time_seconds: float,
+    size: tuple[int, int],
+) -> Image.Image:
+    """Give the ASCII cat a gentle waking tilt and small head movement."""
+    width, height = size
+    scale = width / 1080.0
+    if time_seconds < 6.8:
+        angle = 0.0
+        dx = dy = 0
+    else:
+        wake = _smoothstep((time_seconds - 6.8) / 0.8)
+        curious_tilt = 3.2 * math.exp(-((time_seconds - 9.4) / 0.72) ** 2)
+        return_tilt = -2.0 * math.exp(-((time_seconds - 10.3) / 0.85) ** 2)
+        angle = wake * (2.1 * math.sin((time_seconds - 7.0) * 1.15)
+                        + curious_tilt + return_tilt)
+        dx = round(scale * wake * 4.0 * math.sin((time_seconds - 7.0) * 1.35))
+        dy = round(scale * wake * 2.0 * math.sin((time_seconds - 7.0) * 2.0))
+
+    sprite = open_sprite if _cat_eyes_open(time_seconds) else closed_sprite
+    rotated = sprite.rotate(angle, resample=Image.Resampling.BICUBIC, expand=False)
+    frame = base.convert("RGBA")
+    frame.alpha_composite(rotated, (box[0] + dx, box[1] + dy))
+
+    # A tiny open-mouth "mew" expression while the cat tilts its head.
+    mew_envelope = _smoothstep((time_seconds - 9.35) / 0.12) * (
+        1.0 - _smoothstep((time_seconds - 9.75) / 0.14)
+    )
+    if mew_envelope > 0:
+        draw = ImageDraw.Draw(frame)
+        cx, cy = round(464 * scale), round((432 + 574) * height / 1920)
+        rx, ry = max(3, round(8 * scale)), max(4, round(11 * scale * mew_envelope))
+        draw.ellipse((cx - rx, cy - ry, cx + rx, cy + ry),
+                     fill=(93, 52, 65, int(230 * mew_envelope)))
+        draw.ellipse((cx - rx // 2, cy, cx + rx // 2, cy + ry),
+                     fill=(224, 116, 145, int(190 * mew_envelope)))
+    return frame.convert("RGB")
+
+
+def _intro_outline_overlay(
+    size: tuple[int, int],
+    time_seconds: float,
+) -> Image.Image:
+    """Draw a glowing spark as it traces the cat silhouette from darkness."""
+    width, height = size
+    sx, sy = width / 1080.0, height / 1920.0
+    scene_y = (1920 - 1056) // 2
+    path = (
+        (510, 160), (450, 255), (315, 220), (292, 440), (320, 690),
+        (278, 900), (345, 1018), (565, 1035), (680, 960), (735, 1000),
+        (810, 970), (820, 830), (770, 790), (700, 690), (675, 500),
+        (660, 230), (610, 145), (510, 160),
+    )
+    points = [(round(x * sx), round((scene_y + y) * sy)) for x, y in path]
+    segments: list[tuple[tuple[int, int], tuple[int, int], float]] = []
+    total_length = 0.0
+    for first, second in zip(points, points[1:]):
+        length = math.hypot(second[0] - first[0], second[1] - first[1])
+        segments.append((first, second, length))
+        total_length += length
+
+    progress = _smoothstep((time_seconds - 0.62) / 2.28)
+    if progress <= 0:
+        return Image.new("RGBA", size, (0, 0, 0, 0))
+    draw_layer = Image.new("RGBA", size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(draw_layer)
+    travelled = total_length * progress
+    distance = 0.0
+    spark_position = points[0]
+    dot_spacing = max(4, round(6 * sx))
+
+    for first, second, segment_length in segments:
+        if travelled <= distance:
+            break
+        segment_progress = min(1.0, (travelled - distance) / max(1.0, segment_length))
+        draw_length = segment_length * segment_progress
+        steps = max(1, int(draw_length / dot_spacing))
+        for index in range(steps + 1):
+            fraction = min(segment_progress, index * dot_spacing / max(1.0, segment_length))
+            x = round(first[0] + (second[0] - first[0]) * fraction)
+            y = round(first[1] + (second[1] - first[1]) * fraction)
+            radius = max(1, round(1.6 * sx))
+            draw.ellipse((x - radius, y - radius, x + radius, y + radius),
+                         fill=(214, 233, 241, 205))
+        spark_position = (
+            round(first[0] + (second[0] - first[0]) * segment_progress),
+            round(first[1] + (second[1] - first[1]) * segment_progress),
+        )
+        distance += segment_length
+
+    glow = draw_layer.filter(ImageFilter.GaussianBlur(max(5, round(width * 0.012))))
+    spark_glow = Image.new("RGBA", size, (0, 0, 0, 0))
+    spark_draw = ImageDraw.Draw(spark_glow)
+    sxp, syp = spark_position
+    radius = max(7, round(width * 0.014))
+    spark_draw.ellipse((sxp - radius * 2, syp - radius * 2,
+                        sxp + radius * 2, syp + radius * 2),
+                       fill=(255, 202, 117, 170))
+    spark_glow = spark_glow.filter(ImageFilter.GaussianBlur(max(6, radius)))
+    result = Image.alpha_composite(glow, spark_glow)
+    spark_draw = ImageDraw.Draw(result)
+    spark_draw.ellipse((sxp - radius // 2, syp - radius // 2,
+                        sxp + radius // 2, syp + radius // 2),
+                       fill=(255, 250, 225, 255))
+    return result
+
+
+def _window_snow_overlay(
+    size: tuple[int, int],
+    time_seconds: float,
+    seed: int,
+) -> Image.Image:
+    """Animate fine falling snow only in the exposed window glass."""
+    width, height = size
+    sx, sy = width / 1080.0, height / 1920.0
+    scene_y = (1920 - 1056) // 2
+    overlay = Image.new("RGBA", size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    rng = np.random.default_rng(seed + 811)
+    for index in range(58):
+        x_base = 68 + ((index * 71) % 520)
+        x_scene = x_base + math.sin(time_seconds * 0.7 + index) * 11
+        y_scene = 76 + ((index * 137 + time_seconds * (15 + index % 13)) % 680)
+        # Keep flakes behind the cat silhouette instead of drawing over its face.
+        if x_scene > 245 and 145 < y_scene < 650:
+            continue
+        x = round(x_scene * sx)
+        y = round((scene_y + y_scene) * sy)
+        radius = max(1, round((1 + index % 2) * sx))
+        alpha = 95 + (index * 17) % 110
+        draw.ellipse((x - radius, y - radius, x + radius, y + radius),
+                     fill=(221, 238, 248, alpha))
+    return overlay
+
+
+def _tree_twinkle_overlay(
+    size: tuple[int, int],
+    time_seconds: float,
+) -> Image.Image:
+    """Add gently pulsing warm glints to the tree lights."""
+    width, height = size
+    sx, sy = width / 1080.0, height / 1920.0
+    scene_y = (1920 - 1056) // 2
+    positions = (
+        (875, 104), (825, 335), (935, 430), (770, 555),
+        (980, 670), (815, 760), (925, 830),
+    )
+    glow = Image.new("RGBA", size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(glow)
+    for index, (x_scene, y_scene) in enumerate(positions):
+        pulse = (math.sin(time_seconds * (2.0 + index * 0.17) + index * 1.4) + 1.0) / 2.0
+        radius = max(2, round((5 + pulse * 8) * sx))
+        x, y = round(x_scene * sx), round((scene_y + y_scene) * sy)
+        alpha = int(35 + pulse * 110)
+        draw.ellipse((x - radius * 2, y - radius * 2,
+                      x + radius * 2, y + radius * 2),
+                     fill=(255, 196, 103, alpha))
+    return glow.filter(ImageFilter.GaussianBlur(max(4, round(width * 0.008)))
+
+
 def _add_greeting(image: Image.Image, time_seconds: float, config: AnimationConfig) -> Image.Image:
     if time_seconds < config.greeting_start_seconds:
         return image
 
-    fade_in = _smoothstep((time_seconds - config.greeting_start_seconds) / 0.65)
-    greeting_end = min(config.duration_seconds - 1.0, config.greeting_start_seconds + 5.0)
-    if time_seconds > greeting_end:
-        fade_out = _smoothstep((greeting_end - time_seconds) / 0.8)
-    else:
-        fade_out = 1.0
-    alpha = int(230 * fade_in * fade_out)
+    fade_in = _smoothstep((time_seconds - config.greeting_start_seconds) / 0.55)
+    greeting_end = min(config.duration_seconds - 1.0, config.greeting_start_seconds + 4.8)
+    fade_out = _smoothstep((greeting_end - time_seconds) / 0.8) if time_seconds > greeting_end else 1.0
+    alpha = int(235 * fade_in * fade_out)
     if alpha <= 0:
         return image
 
     width, height = image.size
-    overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    text_layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
     glow = Image.new("RGBA", image.size, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(overlay)
+    text_draw = ImageDraw.Draw(text_layer)
     glow_draw = ImageDraw.Draw(glow)
-
-    preferred_font_size = max(12, round(width * 0.092))
     text = GREETING_TEXT
-    font = _fit_greeting_font(text, width, preferred_font_size)
-    bounds = draw.textbbox((0, 0), text, font=font, stroke_width=2)
+    font = _fit_greeting_font(text, width, max(12, round(width * 0.092)))
+    bounds = text_draw.textbbox((0, 0), text, font=font, stroke_width=2)
     text_width = bounds[2] - bounds[0]
     x = (width - text_width) // 2 - bounds[0]
     y = max(12, round(height * 0.06))
+    text_progress = _smoothstep((time_seconds - config.greeting_start_seconds - 0.15) / 1.25)
+    characters = max(1, min(len(text), math.ceil(len(text) * text_progress)))
+    visible_text = text[:characters]
 
-    glow_draw.text((x, y), text, font=font, fill=(255, 201, 145, alpha))
+    glow_draw.text((x, y), visible_text, font=font, fill=(255, 201, 145, alpha))
+    text_draw.text((x, y), visible_text, font=font, fill=(255, 241, 218, alpha),
+                   stroke_width=2, stroke_fill=(244, 173, 132, alpha))
     glow = glow.filter(ImageFilter.GaussianBlur(max(3, width // 120)))
-    overlay = Image.alpha_composite(overlay, glow)
+    overlay = Image.alpha_composite(image.convert("RGBA"), glow)
+    overlay = Image.alpha_composite(overlay, text_layer)
+
+    # Hearts rise from the cat's paws and drift gently while the greeting writes on.
     draw = ImageDraw.Draw(overlay)
-    draw.text(
-        (x, y),
-        text,
-        font=font,
-        fill=(255, 241, 218, alpha),
-        stroke_width=2,
-        stroke_fill=(244, 173, 132, alpha),
+    drift_progress = _smoothstep((time_seconds - config.greeting_start_seconds) / 4.0)
+    heart_alpha = int(195 * fade_in * fade_out)
+    drift = round(math.sin(time_seconds * 2.1) * height * 0.012)
+    heart_specs = (
+        (0.18, 0.70 - 0.34 * drift_progress, max(14, width // 24), (255, 118, 157, heart_alpha)),
+        (0.79, 0.74 - 0.42 * drift_progress, max(12, width // 28), (247, 139, 173, heart_alpha)),
+        (0.29, 0.76 - 0.46 * drift_progress, max(10, width // 34), (255, 166, 184, heart_alpha // 2)),
     )
-
-    heart_alpha = int(205 * fade_in * fade_out)
-    drift = round(math.sin(time_seconds * 2.3) * height * 0.012)
-    _draw_heart(draw, (round(width * 0.19), round(height * 0.37) + drift), max(14, width // 24),
-                (255, 118, 157, heart_alpha))
-    _draw_heart(draw, (round(width * 0.78), round(height * 0.33) - drift), max(12, width // 28),
-                (247, 139, 173, heart_alpha))
-    _draw_heart(draw, (round(width * 0.27), round(height * 0.59) - drift), max(10, width // 34),
-                (255, 166, 184, heart_alpha // 2))
-
-    return Image.alpha_composite(image.convert("RGBA"), overlay).convert("RGB")
-
-
-def _blink_is_active(time_seconds: float) -> bool:
-    blink_windows = ((5.15, 0.18), (10.65, 0.18), (14.2, 0.2))
-    return any(start <= time_seconds < start + duration for start, duration in blink_windows)
+    for x_ratio, y_ratio, heart_size, color in heart_specs:
+        _draw_heart(draw, (round(width * x_ratio), round(height * y_ratio) + drift),
+                    heart_size, color)
+    return overlay.convert("RGB")
 
 
 def iter_animation_frames(
@@ -229,20 +446,16 @@ def iter_animation_frames(
     *,
     crt_config: CRTConfig | None = CRTConfig(),
 ) -> Iterator[Image.Image]:
-    """Yield full-screen RGB frames with no terminal or code panel.
+    """Yield the full-screen, 60 FPS reference-inspired Christmas animation.
 
-    The entire 9:16 canvas is the animated Christmas scene: an ASCII cat and
-    tree, particle reveal, eye blinks, greeting, hearts and a final fade to
-    black. No source code or social branding is rendered into the video.
+    The staged opening draws a glowing cat outline before revealing the
+    moonlit window scene. Snow, tree glints, a waking cat and floating hearts
+    remain independently animated. No code panel or social branding appears.
     """
     visual_size = config.canvas_size
-
     artwork = create_christmas_artwork(visual_size, seed=config.seed, eyes_open=True)
     targets = sample_image_targets(
-        artwork,
-        config.particle_count,
-        brightness_threshold=22,
-        seed=config.seed,
+        artwork, config.particle_count, brightness_threshold=22, seed=config.seed
     )
     particle_state = create_particle_state(
         targets,
@@ -251,61 +464,53 @@ def iter_animation_frames(
         velocity_spread=5.0,
         lifetime_range=(
             max(1.0, config.reveal_seconds * 1.5),
-            max(
-                max(1.0, config.reveal_seconds * 1.5) + 0.1,
-                config.duration_seconds * 0.9,
-            ),
+            max(max(1.0, config.reveal_seconds * 1.5) + 0.1, config.duration_seconds * 0.9),
         ),
     )
-
-    ascii_open = render_ascii_christmas_artwork(
-        visual_size,
-        columns=config.ascii_columns,
-        font_size=config.ascii_font_size,
-        color=True,
-        seed=config.seed,
-        eyes_open=True,
-    )
-    ascii_closed = render_ascii_christmas_artwork(
-        visual_size,
-        columns=config.ascii_columns,
-        font_size=config.ascii_font_size,
-        color=True,
-        seed=config.seed,
-        eyes_open=False,
-    )
-    ascii_open = ImageOps.fit(ascii_open, visual_size, method=Image.Resampling.LANCZOS)
-    ascii_closed = ImageOps.fit(ascii_closed, visual_size, method=Image.Resampling.LANCZOS)
-
+    body_base, head_open, head_closed, head_box = _prepare_head_layers(config)
     crt_processor = (
         CRTProcessor(config.canvas_size, crt_config, seed=config.seed)
-        if crt_config is not None
-        else None
+        if crt_config is not None else None
     )
     frame_count = config.frame_count
     delta_time = 1.0 / config.fps
+    black_canvas = Image.new("RGB", visual_size, (0, 0, 0))
     black_visual = Image.new("RGB", visual_size, (2, 4, 9))
-    black_canvas = Image.new("RGB", config.canvas_size, (0, 0, 0))
 
     for frame_index in range(frame_count):
         time_seconds = frame_index / config.fps
         if frame_index:
             particle_state = step_particles(particle_state, delta_time)
 
-        base_progress = _smoothstep(time_seconds / config.reveal_seconds)
-        base_opacity = 0.08 + 0.92 * base_progress
-        source_ascii = ascii_closed if _blink_is_active(time_seconds) else ascii_open
-        visual = Image.blend(black_visual, source_ascii, base_opacity)
+        cat_scene = _compose_animated_cat_head(
+            body_base, head_open, head_closed, head_box, time_seconds, visual_size
+        )
+        scene_progress = _smoothstep((time_seconds - 2.65) / 1.55)
+        visual = Image.blend(black_visual, cat_scene, scene_progress)
 
-        particle_opacity = 1.0 - _smoothstep((time_seconds - config.reveal_seconds) / 2.4) * 0.9
-        if time_seconds > config.reveal_seconds + 2.4:
-            particle_opacity = 0.08
-        particles = _particle_overlay(particle_state, visual_size, opacity=particle_opacity)
-        visual = Image.alpha_composite(visual.convert("RGBA"), particles).convert("RGB")
-        visual = _add_greeting(visual, time_seconds, config)
+        intro = _intro_outline_overlay(visual_size, time_seconds)
+        intro_alpha = 1.0 - _smoothstep((time_seconds - 2.7) / 0.85)
+        if intro_alpha > 0:
+            intro.putalpha(int(intro.getchannel("A").getextrema()[1] * intro_alpha))
+            visual = Image.alpha_composite(visual.convert("RGBA"), intro).convert("RGB")
+
+        particle_window = _smoothstep((time_seconds - 2.55) / 0.55) * (
+            1.0 - _smoothstep((time_seconds - 4.2) / 1.4)
+        )
+        if particle_window > 0:
+            particles = _particle_overlay(particle_state, visual_size, opacity=particle_window)
+            visual = Image.alpha_composite(visual.convert("RGBA"), particles).convert("RGB")
+
+        if time_seconds >= 3.7:
+            snow = _window_snow_overlay(visual_size, time_seconds, config.seed)
+            visual = Image.alpha_composite(visual.convert("RGBA"), snow).convert("RGB")
+            twinkles = _tree_twinkle_overlay(visual_size, time_seconds)
+            visual = Image.alpha_composite(visual.convert("RGBA"), twinkles).convert("RGB")
+
+        if time_seconds >= 9.8:
+            visual = _add_greeting(visual, time_seconds, config)
 
         frame = visual
-
         if crt_processor is not None:
             frame = crt_processor.apply(frame, frame_index=frame_index)
 
@@ -320,3 +525,4 @@ def iter_animation_frames(
             frame = Image.blend(frame, black_canvas, fade_progress)
 
         yield frame
+
