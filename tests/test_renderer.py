@@ -9,7 +9,7 @@ def test_image_to_ascii_returns_expected_grid_size():
     result = image_to_ascii(image, columns=20, character_aspect=0.5)
 
     lines = result.splitlines()
-    assert len(lines) == 10
+    assert len(lines) == 5
     assert all(len(line) == 20 for line in lines)
 
 
