@@ -68,6 +68,38 @@ def _smoothstep(value: float) -> float:
     return value * value * (3.0 - 2.0 * value)
 
 
+def _cubic_bezier_points(
+    start: tuple[float, float],
+    control_1: tuple[float, float],
+    control_2: tuple[float, float],
+    end: tuple[float, float],
+    *,
+    steps: int = 18,
+) -> list[tuple[float, float]]:
+    """Sample a cubic Bézier curve into evenly spaced points."""
+    if steps < 1:
+        raise ValueError("steps must be greater than zero")
+
+    points: list[tuple[float, float]] = []
+    for index in range(steps + 1):
+        progress = index / steps
+        inverse = 1.0 - progress
+        x = (
+            inverse**3 * start[0]
+            + 3 * inverse**2 * progress * control_1[0]
+            + 3 * inverse * progress**2 * control_2[0]
+            + progress**3 * end[0]
+        )
+        y = (
+            inverse**3 * start[1]
+            + 3 * inverse**2 * progress * control_1[1]
+            + 3 * inverse * progress**2 * control_2[1]
+            + progress**3 * end[1]
+        )
+        points.append((x, y))
+    return points
+
+
 def _particle_overlay(
     state,
     size: tuple[int, int],
@@ -278,69 +310,121 @@ def _intro_outline_overlay(
     size: tuple[int, int],
     time_seconds: float,
 ) -> Image.Image:
-    """Draw a glowing spark as it traces the cat silhouette from darkness."""
+    """Trace a clearly visible, glowing cat silhouette from a single spark."""
     width, height = size
     sx, sy = width / 1080.0, height / 1920.0
     scene_y = (1920 - 1056) // 2
-    path = (
-        (510, 160), (450, 255), (315, 220), (292, 440), (320, 690),
-        (278, 900), (345, 1018), (565, 1035), (680, 960), (735, 1000),
-        (810, 970), (820, 830), (770, 790), (700, 690), (675, 500),
-        (660, 230), (610, 145), (510, 160),
+
+    # A continuous contour: body, left ear, crown, right ear and back down.
+    curves = (
+        ((295, 1040), (265, 1015), (245, 950), (254, 875)),
+        ((254, 875), (246, 790), (256, 685), (278, 625)),
+        ((278, 625), (248, 560), (248, 450), (278, 375)),
+        ((278, 375), (291, 300), (298, 215), (305, 155)),
+        ((305, 155), (348, 197), (385, 260), (430, 282)),
+        ((430, 282), (470, 250), (520, 248), (558, 282)),
+        ((558, 282), (592, 240), (620, 188), (635, 145)),
+        ((635, 145), (658, 220), (671, 305), (660, 378)),
+        ((660, 378), (699, 445), (694, 540), (672, 620)),
+        ((672, 620), (692, 700), (710, 790), (705, 875)),
+        ((705, 875), (700, 960), (670, 1026), (610, 1040)),
+        ((610, 1040), (520, 1065), (385, 1062), (295, 1040)),
     )
-    points = [(round(x * sx), round((scene_y + y) * sy)) for x, y in path]
-    segments: list[tuple[tuple[int, int], tuple[int, int], float]] = []
-    total_length = 0.0
-    for first, second in zip(points, points[1:]):
-        length = math.hypot(second[0] - first[0], second[1] - first[1])
-        segments.append((first, second, length))
-        total_length += length
+
+    scene_points: list[tuple[float, float]] = []
+    for curve in curves:
+        sampled = _cubic_bezier_points(*curve, steps=18)
+        if scene_points:
+            sampled = sampled[1:]
+        scene_points.extend(sampled)
+
+    points = [
+        (round(x * sx), round((scene_y + y) * sy))
+        for x, y in scene_points
+    ]
+    segment_lengths = [
+        math.hypot(second[0] - first[0], second[1] - first[1])
+        for first, second in zip(points, points[1:])
+    ]
+    total_length = sum(segment_lengths)
 
     progress = _smoothstep((time_seconds - 0.62) / 2.28)
     if progress <= 0:
         return Image.new("RGBA", size, (0, 0, 0, 0))
-    draw_layer = Image.new("RGBA", size, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(draw_layer)
-    travelled = total_length * progress
-    distance = 0.0
+
+    remaining = total_length * progress
+    traced_points = [points[0]]
     spark_position = points[0]
-    dot_spacing = max(4, round(6 * sx))
-
-    for first, second, segment_length in segments:
-        if travelled <= distance:
+    for first, second, segment_length in zip(
+        points, points[1:], segment_lengths
+    ):
+        if remaining <= 0:
             break
-        segment_progress = min(1.0, (travelled - distance) / max(1.0, segment_length))
-        draw_length = segment_length * segment_progress
-        steps = max(1, int(draw_length / dot_spacing))
-        for index in range(steps + 1):
-            fraction = min(segment_progress, index * dot_spacing / max(1.0, segment_length))
-            x = round(first[0] + (second[0] - first[0]) * fraction)
-            y = round(first[1] + (second[1] - first[1]) * fraction)
-            radius = max(1, round(1.6 * sx))
-            draw.ellipse((x - radius, y - radius, x + radius, y + radius),
-                         fill=(214, 233, 241, 205))
-        spark_position = (
-            round(first[0] + (second[0] - first[0]) * segment_progress),
-            round(first[1] + (second[1] - first[1]) * segment_progress),
-        )
-        distance += segment_length
+        if remaining >= segment_length:
+            traced_points.append(second)
+            spark_position = second
+            remaining -= segment_length
+        else:
+            fraction = remaining / max(1.0, segment_length)
+            spark_position = (
+                round(first[0] + (second[0] - first[0]) * fraction),
+                round(first[1] + (second[1] - first[1]) * fraction),
+            )
+            traced_points.append(spark_position)
+            break
 
-    glow = draw_layer.filter(ImageFilter.GaussianBlur(max(5, round(width * 0.012))))
+    # A broad amber halo under a bright, cool-white core keeps the path
+    # legible even when the portrait is viewed on a phone-sized screen.
+    glow_layer = Image.new("RGBA", size, (0, 0, 0, 0))
+    glow_draw = ImageDraw.Draw(glow_layer)
+    glow_draw.line(
+        traced_points,
+        fill=(255, 171, 83, 220),
+        width=max(6, round(width * 0.016)),
+        joint="curve",
+    )
+    glow = glow_layer.filter(
+        ImageFilter.GaussianBlur(max(5, round(width * 0.012)))
+    )
+
+    core_layer = Image.new("RGBA", size, (0, 0, 0, 0))
+    core_draw = ImageDraw.Draw(core_layer)
+    core_draw.line(
+        traced_points,
+        fill=(196, 226, 244, 250),
+        width=max(3, round(width * 0.0065)),
+        joint="curve",
+    )
+    core_draw.line(
+        traced_points,
+        fill=(255, 249, 226, 255),
+        width=max(2, round(width * 0.0028)),
+        joint="curve",
+    )
+    result = Image.alpha_composite(glow, core_layer)
+
+    # The leading spark is brighter than the trail, with a warm outer glow.
     spark_glow = Image.new("RGBA", size, (0, 0, 0, 0))
     spark_draw = ImageDraw.Draw(spark_glow)
     sxp, syp = spark_position
-    radius = max(7, round(width * 0.014))
-    spark_draw.ellipse((sxp - radius * 2, syp - radius * 2,
-                        sxp + radius * 2, syp + radius * 2),
-                       fill=(255, 202, 117, 170))
-    spark_glow = spark_glow.filter(ImageFilter.GaussianBlur(max(6, radius)))
-    result = Image.alpha_composite(glow, spark_glow)
-    spark_draw = ImageDraw.Draw(result)
-    spark_draw.ellipse((sxp - radius // 2, syp - radius // 2,
-                        sxp + radius // 2, syp + radius // 2),
-                       fill=(255, 250, 225, 255))
-    return result
+    radius = max(6, round(width * 0.014))
+    spark_draw.ellipse(
+        (sxp - radius * 2, syp - radius * 2,
+         sxp + radius * 2, syp + radius * 2),
+        fill=(255, 190, 105, 205),
+    )
+    spark_glow = spark_glow.filter(
+        ImageFilter.GaussianBlur(max(5, round(radius * 0.9)))
+    )
+    result = Image.alpha_composite(result, spark_glow)
 
+    spark_core = ImageDraw.Draw(result)
+    spark_core.ellipse(
+        (sxp - radius // 2, syp - radius // 2,
+         sxp + radius // 2, syp + radius // 2),
+        fill=(255, 253, 238, 255),
+    )
+    return result
 
 def _window_snow_overlay(
     size: tuple[int, int],
@@ -485,30 +569,87 @@ def _colourful_light_string_overlay(
 def _tail_sway_overlay(
     size: tuple[int, int],
     time_seconds: float,
+    *,
+    opacity: float = 1.0,
 ) -> Image.Image:
-    """Give the exposed tail tip a gentle side-to-side swish."""
+    """Draw a curved, tapered tail rooted inside the cat's body."""
     width, height = size
     sx, sy = width / 1080.0, height / 1920.0
     scene_y = (1920 - 1056) // 2
-    wake = _smoothstep((time_seconds - 6.8) / 0.6)
-    offset = math.sin((time_seconds - 6.8) * 2.7) * 19.0 * wake
-    points = (
-        (690, 815), (748 + offset * 0.35, 782 + offset * 0.25),
-        (790 + offset, 720 + offset), (774 + offset * 1.15, 638 + offset * 0.8),
-        (727 + offset * 1.2, 610 + offset),
-    )
-    scaled = [(round(x * sx), round((scene_y + y) * sy)) for x, y in points]
     overlay = Image.new("RGBA", size, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(overlay)
-    if wake > 0:
-        draw.line(scaled, fill=(105, 118, 132, 220), width=max(7, round(34 * sx)), joint="curve")
-        draw.line(scaled, fill=(190, 198, 207, 238), width=max(5, round(25 * sx)), joint="curve")
-        tip_x, tip_y = scaled[-1]
-        draw.ellipse((tip_x - max(2, round(4 * sx)), tip_y - max(2, round(4 * sy)),
-                      tip_x + max(2, round(4 * sx)), tip_y + max(2, round(4 * sy))),
-                     fill=(232, 236, 241, 230))
-    return overlay
+    if time_seconds < 2.65 or opacity <= 0:
+        return overlay
 
+    wake = _smoothstep((time_seconds - 6.8) / 0.6)
+    sway = math.sin((time_seconds - 6.8) * 2.3) * 15.0 * wake
+    curves = (
+        (
+            (648, 840),
+            (706, 865 + sway * 0.10),
+            (790 + sway * 0.35, 832 + sway * 0.25),
+            (804 + sway, 758 + sway * 0.30),
+        ),
+        (
+            (804 + sway, 758 + sway * 0.30),
+            (815 + sway, 695 + sway * 0.55),
+            (766 + sway * 0.80, 649 + sway),
+            (720 + sway * 0.75, 652 + sway),
+        ),
+        (
+            (720 + sway * 0.75, 652 + sway),
+            (699 + sway * 0.70, 654 + sway),
+            (692 + sway * 0.55, 671 + sway),
+            (704 + sway * 0.50, 682 + sway),
+        ),
+    )
+
+    scene_points: list[tuple[float, float]] = []
+    for curve in curves:
+        sampled = _cubic_bezier_points(*curve, steps=18)
+        if scene_points:
+            sampled = sampled[1:]
+        scene_points.extend(sampled)
+
+    points = [
+        (round(x * sx), round((scene_y + y) * sy))
+        for x, y in scene_points
+    ]
+    draw = ImageDraw.Draw(overlay)
+    opacity = min(1.0, max(0.0, opacity))
+
+    # Layered strokes taper toward the tip. Starting inside the torso makes
+    # the tail grow out of the body's contour instead of appearing detached.
+    last_index = max(1, len(points) - 1)
+    for index, (first, second) in enumerate(zip(points, points[1:])):
+        progress = index / last_index
+        taper = 1.0 - 0.22 * progress
+        shadow_width = max(8, round(48 * sx * taper))
+        fur_width = max(6, round(35 * sx * taper))
+        highlight_width = max(2, round(5 * sx))
+        draw.line(
+            (first, second),
+            fill=(98, 112, 128, int(226 * opacity)),
+            width=shadow_width,
+        )
+        draw.line(
+            (first, second),
+            fill=(190, 199, 208, int(250 * opacity)),
+            width=fur_width,
+        )
+        draw.line(
+            (first, second),
+            fill=(230, 235, 241, int(105 * opacity)),
+            width=highlight_width,
+        )
+
+    tip_x, tip_y = points[-1]
+    tip_radius = max(3, round(12 * sx))
+    draw.ellipse(
+        (tip_x - tip_radius, tip_y - tip_radius,
+         tip_x + tip_radius, tip_y + tip_radius),
+        fill=(201, 209, 218, int(238 * opacity)),
+    )
+    return overlay
 
 def _body_breath_overlay(
     size: tuple[int, int],
@@ -590,7 +731,9 @@ def iter_animation_frames(
     remain independently animated. No code panel or social branding appears.
     """
     visual_size = config.canvas_size
-    artwork = create_christmas_artwork(visual_size, seed=config.seed, eyes_open=True)
+    artwork = create_christmas_artwork(
+        visual_size, seed=config.seed, eyes_open=True, tail_visible=False
+    )
     targets = sample_image_targets(
         artwork, config.particle_count, brightness_threshold=22, seed=config.seed
     )
@@ -625,6 +768,14 @@ def iter_animation_frames(
         scene_progress = _smoothstep((time_seconds - 2.65) / 1.55)
         visual = Image.blend(black_visual, cat_scene, scene_progress)
 
+        if time_seconds >= 2.65:
+            tail = _tail_sway_overlay(
+                visual_size, time_seconds, opacity=scene_progress
+            )
+            visual = Image.alpha_composite(
+                visual.convert("RGBA"), tail
+            ).convert("RGB")
+
         intro = _intro_outline_overlay(visual_size, time_seconds)
         intro_alpha = 1.0 - _smoothstep((time_seconds - 2.7) / 0.85)
         if intro_alpha > 0:
@@ -653,10 +804,10 @@ def iter_animation_frames(
             visual = Image.alpha_composite(visual.convert("RGBA"), light_string).convert("RGB")
 
         if time_seconds >= 6.8:
-            tail = _tail_sway_overlay(visual_size, time_seconds)
-            visual = Image.alpha_composite(visual.convert("RGBA"), tail).convert("RGB")
             breathing = _body_breath_overlay(visual_size, time_seconds)
-            visual = Image.alpha_composite(visual.convert("RGBA"), breathing).convert("RGB")
+            visual = Image.alpha_composite(
+                visual.convert("RGBA"), breathing
+            ).convert("RGB")
 
         if time_seconds >= 9.8:
             visual = _add_greeting(visual, time_seconds, config)
