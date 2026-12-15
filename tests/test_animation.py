@@ -7,7 +7,9 @@ from ascii_christmas.animation import (
     AnimationConfig,
     GREETING_TEXT,
     _fit_greeting_font,
+    _intro_outline_overlay,
     _load_greeting_font,
+    _window_snow_overlay,
     iter_animation_frames,
 )
 from ascii_christmas.artwork import create_christmas_artwork
@@ -28,6 +30,21 @@ def test_personalized_greeting_text_fits_the_portrait_canvas():
 
     assert font.size < 99
     assert font.getlength(GREETING_TEXT) + 4 <= 1080 * 0.92
+
+
+def test_intro_spark_traces_a_visible_outline_after_black_opening():
+    blank = _intro_outline_overlay((180, 320), time_seconds=0.0)
+    traced = _intro_outline_overlay((180, 320), time_seconds=1.8)
+
+    assert blank.getchannel("A").getbbox() is None
+    assert traced.getchannel("A").getbbox() is not None
+
+
+def test_window_snow_changes_position_over_time():
+    first = _window_snow_overlay((180, 320), time_seconds=4.0, seed=7)
+    second = _window_snow_overlay((180, 320), time_seconds=4.5, seed=7)
+
+    assert first.tobytes() != second.tobytes()
 
 
 def test_artwork_supports_open_and_closed_eye_states():
