@@ -187,14 +187,17 @@ def _prepare_head_layers(
     base = render_ascii_christmas_artwork(
         size, columns=config.ascii_columns, font_size=config.ascii_font_size,
         color=True, seed=config.seed, eyes_open=False, head_visible=False,
+        tail_visible=False,
     )
     opened = render_ascii_christmas_artwork(
         size, columns=config.ascii_columns, font_size=config.ascii_font_size,
         color=True, seed=config.seed, eyes_open=True, head_visible=True,
+        tail_visible=False,
     )
     closed = render_ascii_christmas_artwork(
         size, columns=config.ascii_columns, font_size=config.ascii_font_size,
         color=True, seed=config.seed, eyes_open=False, head_visible=True,
+        tail_visible=False,
     )
     base = ImageOps.fit(base, size, method=Image.Resampling.LANCZOS)
     opened = ImageOps.fit(opened, size, method=Image.Resampling.LANCZOS)
@@ -490,8 +493,9 @@ def _tail_sway_overlay(
     wake = _smoothstep((time_seconds - 6.8) / 0.6)
     offset = math.sin((time_seconds - 6.8) * 2.7) * 19.0 * wake
     points = (
-        (735, 775), (780 + offset * 0.45, 742 + offset * 0.25),
-        (798 + offset, 680 + offset), (770 + offset * 1.15, 635 + offset * 0.8),
+        (690, 815), (748 + offset * 0.35, 782 + offset * 0.25),
+        (790 + offset, 720 + offset), (774 + offset * 1.15, 638 + offset * 0.8),
+        (727 + offset * 1.2, 610 + offset),
     )
     scaled = [(round(x * sx), round((scene_y + y) * sy)) for x, y in points]
     overlay = Image.new("RGBA", size, (0, 0, 0, 0))
