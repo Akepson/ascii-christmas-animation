@@ -12,8 +12,9 @@ The repository includes:
 - A deterministic particle engine that samples visible image pixels and attracts particles toward their targets.
 - A portrait scene compositor with an upper visual panel and a lower code-editor panel.
 - A Pillow-based Python code-panel renderer with syntax colours, line numbers, source scrolling and a blinking caret.
+- A procedural cat-and-Christmas-tree illustration that can be used as source artwork or converted to ASCII.
 
-The cat/tree artwork, facial animation, lighting treatment and video timeline are the next implementation stages.
+The scene timeline, facial animation, lighting treatment and video export are the next implementation stages.
 
 ## Project targets
 
@@ -26,8 +27,6 @@ The cat/tree artwork, facial animation, lighting treatment and video timeline ar
 | Visual split | Approximately 55% scene / 45% code panel |
 | Visual style | ASCII, glowing particles, dark background, CRT texture |
 | Ending | Fade to black; no social branding |
-
-These are working targets and can be adjusted as the visual prototype develops.
 
 ## Requirements
 
@@ -62,7 +61,22 @@ Or run the module directly:
 python -m ascii_christmas path/to/image.png --output output/ascii-preview.png --columns 110 --color
 ~~~
 
-Omit the color option for a monochrome preview.
+## Generate the Christmas artwork
+
+~~~python
+from ascii_christmas.artwork import (
+    create_christmas_artwork,
+    render_ascii_christmas_artwork,
+)
+
+artwork = create_christmas_artwork()
+artwork.save("output/christmas-artwork.png")
+
+ascii_artwork = render_ascii_christmas_artwork()
+ascii_artwork.save("output/christmas-ascii.png")
+~~~
+
+The artwork generator is deterministic when the same seed is used. It is intentionally separate from the particle engine, so the illustration can be revised without changing simulation code.
 
 ## Particle engine API
 
@@ -84,19 +98,18 @@ particles = step_particles(particles, delta_time=1 / 30)
 
 ## Scene composition and code panel
 
-The composition helpers create the portrait split found in the reference: the visual scene above and a readable source-code panel below.
-
 ~~~python
 from PIL import Image
 
+from ascii_christmas.artwork import render_ascii_christmas_artwork
 from ascii_christmas.code_panel import render_code_panel
 from ascii_christmas.scene import compose_vertical_scene
 
-visual = Image.open("assets/visual-scene.png")
-with open("src/ascii_christmas/particle_engine.py", encoding="utf-8") as source_file:
+visual = render_ascii_christmas_artwork()
+with open("src/ascii_christmas/artwork.py", encoding="utf-8") as source_file:
     code_panel = render_code_panel(
         source_file.read(),
-        filename="particle_engine.py",
+        filename="artwork.py",
         start_line=1,
     )
 
@@ -120,6 +133,7 @@ src/ascii_christmas/
   particle_engine.py Image target sampling and deterministic particle simulation
   scene.py           Portrait two-panel layout and image compositing
   code_panel.py      Syntax-coloured source-code panel
+  artwork.py         Procedural cat and Christmas-tree illustration
   cli.py             Command-line interface
   __main__.py        python -m entry point
 
@@ -128,17 +142,10 @@ tests/
   test_particle_engine.py
   test_scene.py
   test_code_panel.py
+  test_artwork.py
 
 assets/              Source images and other project assets
 output/              Generated previews and final renders (not committed)
 docs/
   ROADMAP.md         Implementation phases
 ~~~
-
-## Working principles
-
-1. Build and validate one module at a time.
-2. Keep the rendering engine independent from the animation timeline.
-3. Add tests for reusable logic before integrating it into scenes.
-4. Keep generated media out of Git unless there is a specific reason to version it.
-5. Preserve the reference's visual language without adding unrequested branding.
