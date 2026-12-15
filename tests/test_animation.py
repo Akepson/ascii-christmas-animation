@@ -7,8 +7,13 @@ from ascii_christmas.animation import (
     AnimationConfig,
     GREETING_TEXT,
     _fit_greeting_font,
+    _body_breath_overlay,
+    _colourful_light_string_overlay,
     _intro_outline_overlay,
     _load_greeting_font,
+    _tail_sway_overlay,
+    _tree_cascade_overlay,
+    _window_reflection_overlay,
     _window_snow_overlay,
     iter_animation_frames,
 )
@@ -45,6 +50,40 @@ def test_window_snow_changes_position_over_time():
     second = _window_snow_overlay((180, 320), time_seconds=4.5, seed=7)
 
     assert first.tobytes() != second.tobytes()
+
+
+def test_tree_lights_cascade_from_the_star_downward():
+    before = _tree_cascade_overlay((180, 320), time_seconds=3.3)
+    after = _tree_cascade_overlay((180, 320), time_seconds=4.6)
+
+    assert before.getchannel("A").getbbox() is None
+    assert after.getchannel("A").getbbox() is not None
+
+
+def test_paw_light_string_twinkles_over_time():
+    first = _colourful_light_string_overlay((180, 320), time_seconds=5.0)
+    second = _colourful_light_string_overlay((180, 320), time_seconds=5.5)
+
+    assert first.tobytes() != second.tobytes()
+
+
+def test_tail_sways_after_the_cat_wakes_up():
+    asleep = _tail_sway_overlay((180, 320), time_seconds=6.0)
+    awake_a = _tail_sway_overlay((180, 320), time_seconds=7.0)
+    awake_b = _tail_sway_overlay((180, 320), time_seconds=7.5)
+
+    assert asleep.getchannel("A").getbbox() is None
+    assert awake_a.tobytes() != awake_b.tobytes()
+
+
+def test_window_reflections_and_chest_breathing_are_animated():
+    reflection_a = _window_reflection_overlay((180, 320), time_seconds=4.0)
+    reflection_b = _window_reflection_overlay((180, 320), time_seconds=5.0)
+    breath_a = _body_breath_overlay((180, 320), time_seconds=4.0)
+    breath_b = _body_breath_overlay((180, 320), time_seconds=5.0)
+
+    assert reflection_a.tobytes() != reflection_b.tobytes()
+    assert breath_a.tobytes() != breath_b.tobytes()
 
 
 def test_artwork_supports_open_and_closed_eye_states():
