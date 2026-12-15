@@ -37,12 +37,15 @@ def test_personalized_greeting_text_fits_the_portrait_canvas():
     assert font.getlength(GREETING_TEXT) + 4 <= 1080 * 0.92
 
 
-def test_intro_spark_traces_a_visible_outline_after_black_opening():
-    blank = _intro_outline_overlay((180, 320), time_seconds=0.0)
-    traced = _intro_outline_overlay((180, 320), time_seconds=1.8)
+def test_intro_spark_draws_a_bright_continuous_outline_after_black_opening():
+    blank = _intro_outline_overlay((360, 640), time_seconds=0.0)
+    traced = _intro_outline_overlay((360, 640), time_seconds=1.8)
+    alpha = np.asarray(traced.getchannel("A"))
 
     assert blank.getchannel("A").getbbox() is None
     assert traced.getchannel("A").getbbox() is not None
+    assert int(alpha.max()) >= 240
+    assert int(np.count_nonzero(alpha > 12)) > 250
 
 
 def test_window_snow_changes_position_over_time():
@@ -67,12 +70,15 @@ def test_paw_light_string_twinkles_over_time():
     assert first.tobytes() != second.tobytes()
 
 
-def test_tail_sways_after_the_cat_wakes_up():
-    asleep = _tail_sway_overlay((180, 320), time_seconds=6.0)
+def test_tail_stays_attached_and_sways_after_the_cat_wakes_up():
+    still = _tail_sway_overlay((180, 320), time_seconds=6.0)
     awake_a = _tail_sway_overlay((180, 320), time_seconds=7.0)
     awake_b = _tail_sway_overlay((180, 320), time_seconds=7.5)
+    still_alpha = still.getchannel("A")
 
-    assert asleep.getchannel("A").getbbox() is None
+    # The tail root sits inside the right edge of the torso, not in open space.
+    assert still_alpha.getbbox() is not None
+    assert still_alpha.getpixel((108, 212)) > 0
     assert awake_a.tobytes() != awake_b.tobytes()
 
 
