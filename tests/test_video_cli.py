@@ -16,3 +16,4 @@ def test_render_cli_keeps_portrait_fullscreen_defaults():
     assert args.height == 1920
     assert args.fps == 30
     assert args.duration == 18
+    assert args.quality == 6
