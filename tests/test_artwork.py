@@ -27,7 +27,7 @@ def test_moonlit_window_view_is_present_in_the_artwork():
 
 def test_snowy_town_buildings_remain_visible_in_dark_window():
     artwork = np.asarray(create_christmas_artwork(seed=17))
-    building_pixel = artwork[700, 95]
+    building_pixel = artwork[432 + 700, 95]
 
     # The window is a background element, so it must retain enough contrast
     # to survive the ASCII conversion without competing with the foreground.
