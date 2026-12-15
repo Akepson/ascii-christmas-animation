@@ -651,9 +651,11 @@ def _prepare_tail_ascii_sprite(
         source,
         columns=columns,
         font_size=font_size,
-        color=False,
+        # The renderer's colour path places each glyph at its own grid cell.
+        # This avoids horizontal drift when macOS falls back to a
+        # proportional font instead of DejaVu/Liberation Mono.
+        color=True,
         background=(0, 0, 0),
-        foreground=(205, 214, 224),
     )
     glyphs = ImageOps.fit(glyphs, size, method=Image.Resampling.LANCZOS)
 
