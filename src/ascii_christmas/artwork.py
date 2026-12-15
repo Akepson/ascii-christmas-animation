@@ -203,6 +203,7 @@ def _draw_cat(
     *,
     eyes_open: bool = True,
     head_visible: bool = True,
+    tail_visible: bool = True,
 ) -> None:
     fur = (190, 198, 207)
     fur_light = (224, 228, 233)
@@ -210,19 +211,20 @@ def _draw_cat(
     inner_ear = (225, 145, 157)
     dark = (33, 39, 49)
 
-    # Tail sits behind the body.
-    draw.line(
-        [(630, 824), (730, 805), (790, 720), (774, 638), (727, 610)],
-        fill=fur_shadow,
-        width=55,
-        joint="curve",
-    )
-    draw.line(
-        [(630, 824), (730, 805), (790, 720), (774, 638), (727, 610)],
-        fill=fur,
-        width=42,
-        joint="curve",
-    )
+    # Tail sits behind the body and can be omitted for independent animation.
+    if tail_visible:
+        draw.line(
+            [(630, 824), (730, 805), (790, 720), (774, 638), (727, 610)],
+            fill=fur_shadow,
+            width=55,
+            joint="curve",
+        )
+        draw.line(
+            [(630, 824), (730, 805), (790, 720), (774, 638), (727, 610)],
+            fill=fur,
+            width=42,
+            joint="curve",
+        )
 
     # Body and paws.
     draw.ellipse((250, 525, 710, 1055), fill=fur_shadow)
@@ -297,6 +299,7 @@ def create_christmas_artwork(
     seed: int = 17,
     eyes_open: bool = True,
     head_visible: bool = True,
+    tail_visible: bool = True,
 ) -> Image.Image:
     """Create the original cat-and-tree illustration as an RGB image."""
     if len(size) != 2 or size[0] <= 0 or size[1] <= 0:
@@ -349,7 +352,12 @@ def create_christmas_artwork(
     draw.rectangle((0, 1000, width, 1055), fill=(7, 13, 19))
     draw.line((0, 1000, width, 1000), fill=(40, 58, 59), width=3)
     draw.ellipse((190, 995, 770, 1030), fill=(30, 55, 55))
-    _draw_cat(draw, eyes_open=eyes_open, head_visible=head_visible)
+    _draw_cat(
+        draw,
+        eyes_open=eyes_open,
+        head_visible=head_visible,
+        tail_visible=tail_visible,
+    )
 
     # A few festive light points in the foreground.
     foreground_lights = [
@@ -422,12 +430,17 @@ def render_ascii_christmas_artwork(
     seed: int = 17,
     eyes_open: bool = True,
     head_visible: bool = True,
+    tail_visible: bool = True,
 ) -> Image.Image:
     """Generate the illustration and convert it into ASCII glyph artwork."""
     if columns < 1:
         raise ValueError("columns must be greater than zero")
     illustration = create_christmas_artwork(
-        size, seed=seed, eyes_open=eyes_open, head_visible=head_visible
+        size,
+        seed=seed,
+        eyes_open=eyes_open,
+        head_visible=head_visible,
+        tail_visible=tail_visible,
     )
     return render_ascii_image(
         illustration,
