@@ -1,0 +1,93 @@
+import numpy as np
+import pytest
+
+from ascii_christmas.animation import AnimationConfig, iter_animation_frames
+from ascii_christmas.artwork import create_christmas_artwork
+
+
+def test_artwork_supports_open_and_closed_eye_states():
+    opened = create_christmas_artwork((360, 352), seed=12, eyes_open=True)
+    closed = create_christmas_artwork((360, 352), seed=12, eyes_open=False)
+
+    assert opened.size == closed.size
+    assert opened.tobytes() != closed.tobytes()
+
+
+def test_animation_config_calculates_frame_count():
+    config = AnimationConfig(
+        canvas_size=(240, 426),
+        fps=4,
+        duration_seconds=2.5,
+        particle_count=80,
+        ascii_columns=42,
+        ascii_font_size=8,
+        reveal_seconds=0.7,
+        greeting_start_seconds=0.9,
+        fade_start_seconds=2.0,
+    )
+
+    assert config.frame_count == 10
+
+
+def test_animation_frame_iterator_returns_deterministic_portrait_frames():
+    config = AnimationConfig(
+        canvas_size=(240, 426),
+        fps=2,
+        duration_seconds=1.5,
+        particle_count=80,
+        ascii_columns=44,
+        ascii_font_size=8,
+        reveal_seconds=0.6,
+        greeting_start_seconds=0.4,
+        fade_start_seconds=1.0,
+        seed=23,
+    )
+    source = "def animate(frame):\n    return frame + 1\n"
+
+    first_run = list(iter_animation_frames(source, config))
+    second_run = list(iter_animation_frames(source, config))
+
+    assert len(first_run) == config.frame_count == 3
+    assert all(frame.size == config.canvas_size for frame in first_run)
+    assert all(frame.mode == "RGB" for frame in first_run)
+    assert [frame.tobytes() for frame in first_run] == [
+        frame.tobytes() for frame in second_run
+    ]
+
+
+def test_animation_ends_on_a_black_frame():
+    config = AnimationConfig(
+        canvas_size=(180, 320),
+        fps=2,
+        duration_seconds=2,
+        particle_count=40,
+        ascii_columns=35,
+        ascii_font_size=8,
+        reveal_seconds=0.5,
+        greeting_start_seconds=0.8,
+        fade_start_seconds=1.0,
+        seed=4,
+    )
+
+    frames = list(iter_animation_frames("print('hello')", config))
+    last_pixels = np.asarray(frames[-1])
+
+    assert np.max(last_pixels) == 0
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"canvas_size": (0, 100)},
+        {"fps": 0},
+        {"duration_seconds": 0},
+        {"particle_count": -1},
+        {"ascii_columns": 0},
+        {"reveal_seconds": 0},
+        {"greeting_start_seconds": 5, "duration_seconds": 4},
+        {"fade_start_seconds": 5, "duration_seconds": 4},
+    ],
+)
+def test_invalid_animation_config_is_rejected(kwargs):
+    with pytest.raises(ValueError):
+        AnimationConfig(**kwargs)
