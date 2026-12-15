@@ -1,0 +1,48 @@
+import numpy as np
+import pytest
+
+from ascii_christmas.artwork import (
+    create_christmas_artwork,
+    render_ascii_christmas_artwork,
+)
+from ascii_christmas.particle_engine import sample_image_targets
+
+
+def test_christmas_artwork_has_requested_size_and_is_reproducible():
+    first = create_christmas_artwork((360, 352), seed=21)
+    second = create_christmas_artwork((360, 352), seed=21)
+
+    assert first.size == (360, 352)
+    assert first.mode == "RGB"
+    assert first.tobytes() == second.tobytes()
+    assert len(np.unique(np.asarray(first).reshape(-1, 3), axis=0)) > 20
+
+
+def test_generated_artwork_can_be_sampled_for_particle_targets():
+    artwork = create_christmas_artwork((240, 235), seed=5)
+    targets = sample_image_targets(artwork, 500, seed=5)
+
+    assert targets.count == 500
+    assert np.all(targets.positions[:, 0] >= 0)
+    assert np.all(targets.positions[:, 0] < 240)
+    assert np.all(targets.positions[:, 1] >= 0)
+    assert np.all(targets.positions[:, 1] < 235)
+
+
+def test_ascii_artwork_renderer_returns_a_valid_image():
+    result = render_ascii_christmas_artwork(
+        (320, 313),
+        columns=55,
+        font_size=8,
+        seed=9,
+    )
+
+    assert result.mode == "RGB"
+    assert result.width > 0
+    assert result.height > 0
+
+
+@pytest.mark.parametrize("size", [(0, 100), (100, 0), (-1, 20)])
+def test_invalid_artwork_size_is_rejected(size):
+    with pytest.raises(ValueError, match="size"):
+        create_christmas_artwork(size)
