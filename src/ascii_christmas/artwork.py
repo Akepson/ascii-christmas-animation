@@ -48,6 +48,68 @@ def _draw_glows(
     return Image.alpha_composite(image.convert("RGBA"), glow).convert("RGB")
 
 
+def _draw_wrapped_gift(
+    draw: ImageDraw.ImageDraw,
+    lights: list[tuple[int, int, RGBColor, int]],
+    box: tuple[int, int, int, int],
+    box_color: RGBColor,
+    ribbon_color: RGBColor,
+) -> None:
+    """Draw a bright wrapped present with crossed ribbon and a tied bow."""
+    left, top, right, bottom = box
+    center_x = (left + right) // 2
+    width = right - left
+    height = bottom - top
+    ribbon_width = max(8, width // 9)
+    ribbon_height = max(7, height // 10)
+
+    draw.rectangle(
+        (left, top, right, bottom),
+        fill=box_color,
+        outline=(255, 213, 158),
+        width=4,
+    )
+    draw.rectangle(
+        (center_x - ribbon_width // 2, top + 2,
+         center_x + ribbon_width // 2, bottom - 2),
+        fill=ribbon_color,
+    )
+    draw.rectangle(
+        (left + 2, top + height // 2 - ribbon_height // 2,
+         right - 2, top + height // 2 + ribbon_height // 2),
+        fill=ribbon_color,
+    )
+
+    bow_y = top - max(4, height // 12)
+    bow_width = max(18, width // 4)
+    bow_height = max(12, height // 5)
+    draw.ellipse(
+        (center_x - bow_width, bow_y - bow_height,
+         center_x - 2, bow_y + bow_height // 2),
+        fill=ribbon_color,
+        outline=(255, 224, 179),
+        width=3,
+    )
+    draw.ellipse(
+        (center_x + 2, bow_y - bow_height,
+         center_x + bow_width, bow_y + bow_height // 2),
+        fill=ribbon_color,
+        outline=(255, 224, 179),
+        width=3,
+    )
+    knot_radius = max(5, ribbon_width // 2)
+    draw.ellipse(
+        (center_x - knot_radius, bow_y - knot_radius,
+         center_x + knot_radius, bow_y + knot_radius),
+        fill=(255, 226, 179),
+        outline=ribbon_color,
+        width=2,
+    )
+    lights.append(
+        (center_x, top + height // 3, ribbon_color, max(12, width // 5))
+    )
+
+
 def _draw_tree(
     draw: ImageDraw.ImageDraw,
     lights: list[tuple[int, int, RGBColor, int]],
@@ -107,25 +169,57 @@ def _draw_tree(
             joint="curve",
         )
 
+    # Red baubles are a deliberate accent, like the reference tree.
     ornament_colors = [
-        (255, 87, 67),
-        (255, 207, 95),
+        (226, 43, 58),
+        (239, 61, 70),
+        (255, 197, 91),
+        (255, 197, 91),
         (88, 183, 205),
-        (255, 225, 172),
     ]
-    for _ in range(34):
+    for _ in range(42):
         y = int(rng.integers(245, 915))
         spread = max(25, int((y - 70) * 0.43))
         x = int(rng.integers(center_x - spread, center_x + spread + 1))
         color = ornament_colors[int(rng.integers(0, len(ornament_colors)))]
-        radius = int(rng.integers(5, 11))
+        radius = int(rng.integers(6, 12))
         draw.ellipse(
             (x - radius, y - radius, x + radius, y + radius),
             fill=color,
-            outline=(255, 223, 153),
+            outline=(255, 224, 173),
             width=2,
         )
-        lights.append((x, y, color, radius + 7))
+        draw.ellipse(
+            (x - radius // 2, y - radius // 2,
+             x - radius // 4, y - radius // 4),
+            fill=(255, 244, 216),
+        )
+        lights.append((x, y, color, radius + 9))
+
+    # Fixed red baubles keep the red accents visible and balanced in every render.
+    red_ornaments = (
+        (824, 300, 14),
+        (929, 405, 15),
+        (790, 540, 14),
+        (982, 640, 15),
+        (838, 735, 14),
+        (950, 820, 14),
+        (885, 575, 13),
+    )
+    for x, y, radius in red_ornaments:
+        red = (228, 43, 57)
+        draw.ellipse(
+            (x - radius, y - radius, x + radius, y + radius),
+            fill=red,
+            outline=(255, 213, 178),
+            width=3,
+        )
+        draw.ellipse(
+            (x - radius // 2, y - radius // 2,
+             x - radius // 5, y - radius // 5),
+            fill=(255, 244, 223),
+        )
+        lights.append((x, y, (255, 71, 77), radius + 12))
 
     # Small warm-white bulbs along the branches.
     for _ in range(56):
@@ -137,13 +231,23 @@ def _draw_tree(
         draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=color)
         lights.append((x, y, color, radius * 4))
 
-    # Wrapped gifts below the tree.
-    draw.rectangle((738, 900, 830, 982), fill=(135, 47, 57), outline=(222, 164, 91), width=4)
-    draw.rectangle((780, 900, 792, 982), fill=(235, 190, 108))
-    draw.rectangle((910, 930, 1018, 1010), fill=(36, 104, 91), outline=(225, 188, 111), width=4)
-    draw.rectangle((956, 930, 970, 1010), fill=(230, 188, 105))
-    draw.arc((770, 864, 812, 910), 180, 350, fill=(235, 190, 108), width=6)
-    draw.arc((782, 864, 822, 910), 190, 360, fill=(235, 190, 108), width=6)
+    # A small cluster of brightly wrapped gifts at the foot of the tree.
+    _draw_wrapped_gift(
+        draw, lights, (724, 914, 812, 990),
+        (170, 35, 54), (244, 190, 104),
+    )
+    _draw_wrapped_gift(
+        draw, lights, (918, 916, 1030, 1010),
+        (28, 111, 83), (238, 195, 106),
+    )
+    _draw_wrapped_gift(
+        draw, lights, (824, 955, 900, 1024),
+        (45, 93, 143), (245, 205, 124),
+    )
+    _draw_wrapped_gift(
+        draw, lights, (930, 835, 1000, 904),
+        (178, 45, 61), (239, 205, 135),
+    )
 
 
 def _draw_window_view(
@@ -155,24 +259,30 @@ def _draw_window_view(
     left, top, right, bottom = 52, 61, 603, 808
     # Lift the mid-tones so the snowy town remains legible after ASCII
     # conversion and the CRT vignette, while keeping a deep-blue night.
-    sky_top = np.array((12, 24, 48), dtype=np.float32)
-    sky_bottom = np.array((29, 53, 78), dtype=np.float32)
+    sky_top = np.array((22, 38, 70), dtype=np.float32)
+    sky_bottom = np.array((47, 78, 108), dtype=np.float32)
     for y in range(top, bottom):
         blend = (y - top) / max(1, bottom - top - 1)
         color = tuple(np.rint(sky_top * (1 - blend) + sky_bottom * blend).astype(np.uint8))
         draw.line((left, y, right, y), fill=color)
 
     moon = (492, 176)
-    lights.append((moon[0], moon[1], (255, 232, 183), 25))
-    draw.ellipse((moon[0] - 25, moon[1] - 25, moon[0] + 25, moon[1] + 25),
-                 fill=(250, 239, 209), outline=(255, 250, 230), width=2)
-    for _ in range(58):
+    lights.append((moon[0], moon[1], (255, 235, 194), 40))
+    draw.ellipse(
+        (moon[0] - 32, moon[1] - 32, moon[0] + 32, moon[1] + 32),
+        fill=(255, 246, 221),
+        outline=(255, 255, 245),
+        width=3,
+    )
+    for _ in range(92):
         x = int(rng.integers(left + 8, right - 8))
         y = int(rng.integers(top + 10, 610))
-        radius = int(rng.integers(1, 3))
-        shade = int(rng.integers(115, 205))
-        draw.ellipse((x - radius, y - radius, x + radius, y + radius),
-                     fill=(shade, min(225, shade + 10), min(245, shade + 28)))
+        radius = int(rng.integers(1, 4))
+        shade = int(rng.integers(155, 225))
+        draw.ellipse(
+            (x - radius, y - radius, x + radius, y + radius),
+            fill=(shade, min(238, shade + 12), min(250, shade + 27)),
+        )
 
     buildings = (
         (58, 650, 122, 808), (126, 590, 190, 808), (196, 675, 255, 808),
@@ -180,24 +290,39 @@ def _draw_window_view(
         (489, 658, 602, 808),
     )
     for index, (x0, y0, x1, y1) in enumerate(buildings):
-        shade = 31 + (index % 3) * 6
-        draw.rectangle((x0, y0, x1, y1), fill=(shade, shade + 11, shade + 25),
-                       outline=(72, 91, 112), width=2)
-        for wx in range(x0 + 10, x1 - 5, 17):
-            for wy in range(y0 + 18, y1 - 12, 25):
-                if rng.random() < 0.68:
-                    warm = (255, int(rng.integers(188, 226)), int(rng.integers(128, 178)))
-                    draw.rectangle((wx, wy, wx + 7, wy + 13), fill=warm)
+        shade = 48 + (index % 3) * 8
+        draw.rectangle(
+            (x0, y0, x1, y1),
+            fill=(shade, shade + 13, shade + 29),
+            outline=(104, 128, 153),
+            width=3,
+        )
+        for wx in range(x0 + 9, x1 - 5, 16):
+            for wy in range(y0 + 16, y1 - 12, 24):
+                if rng.random() < 0.76:
+                    warm = (
+                        255,
+                        int(rng.integers(194, 232)),
+                        int(rng.integers(139, 190)),
+                    )
+                    draw.rectangle((wx, wy, wx + 8, wy + 14), fill=warm)
 
-    draw.line((left, 772, 145, 760, 205, 775, 274, 758, 345, 770, 425, 756,
-               505, 770, right, 759), fill=(190, 218, 236), width=4, joint="curve")
-    draw.rectangle((left, 779, right, bottom), fill=(15, 29, 48))
-    for _ in range(34):
+    draw.line(
+        (left, 772, 145, 760, 205, 775, 274, 758, 345, 770, 425, 756,
+         505, 770, right, 759),
+        fill=(218, 235, 248),
+        width=5,
+        joint="curve",
+    )
+    draw.rectangle((left, 779, right, bottom), fill=(27, 45, 67))
+    for _ in range(62):
         x = int(rng.integers(left + 4, right - 4))
         y = int(rng.integers(80, 755))
-        radius = int(rng.integers(1, 3))
-        draw.ellipse((x - radius, y - radius, x + radius, y + radius),
-                     fill=(190, 211, 224))
+        radius = int(rng.integers(1, 4))
+        draw.ellipse(
+            (x - radius, y - radius, x + radius, y + radius),
+            fill=(212, 230, 246),
+        )
 
 
 def _draw_cat(
