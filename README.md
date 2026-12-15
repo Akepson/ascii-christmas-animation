@@ -6,13 +6,14 @@ A Python project for creating a vertical, generative Christmas animation built f
 
 ## Current status
 
-The repository contains a tested ASCII-rendering foundation and the first particle-engine implementation:
+The repository includes:
 
-- Convert an image into ASCII characters and render monochrome or coloured PNG previews.
-- Sample visible, bright image pixels as particle targets.
-- Initialize particles around those targets with reproducible seeded randomness.
-- Advance particles toward their targets with a damped attraction model.
-- Keep the simulation independent from scene composition and video export.
+- An ASCII renderer for monochrome and coloured PNG previews.
+- A deterministic particle engine that samples visible image pixels and attracts particles toward their targets.
+- A portrait scene compositor with an upper visual panel and a lower code-editor panel.
+- A Pillow-based Python code-panel renderer with syntax colours, line numbers, source scrolling and a blinking caret.
+
+The cat/tree artwork, facial animation, lighting treatment and video timeline are the next implementation stages.
 
 ## Project targets
 
@@ -22,6 +23,7 @@ The repository contains a tested ASCII-rendering foundation and the first partic
 | Frame rate | 30 FPS |
 | Target duration | Approximately 18 seconds |
 | Video format | MP4 / H.264 |
+| Visual split | Approximately 55% scene / 45% code panel |
 | Visual style | ASCII, glowing particles, dark background, CRT texture |
 | Ending | Fade to black; no social branding |
 
@@ -64,8 +66,6 @@ Omit the color option for a monochrome preview.
 
 ## Particle engine API
 
-The particle engine is intentionally independent from the renderer and timeline:
-
 ~~~python
 from PIL import Image
 
@@ -79,12 +79,32 @@ with Image.open("assets/cat.png") as image:
     targets = sample_image_targets(image, count=2500, seed=42)
 
 particles = create_particle_state(targets, seed=42, spawn_radius=220)
-
-# Advance one frame at 30 FPS.
 particles = step_particles(particles, delta_time=1 / 30)
 ~~~
 
-The same seed and inputs produce the same sampled targets and initial particle state. Each call to `step_particles` returns a new state and leaves the previous state unchanged.
+## Scene composition and code panel
+
+The composition helpers create the portrait split found in the reference: the visual scene above and a readable source-code panel below.
+
+~~~python
+from PIL import Image
+
+from ascii_christmas.code_panel import render_code_panel
+from ascii_christmas.scene import compose_vertical_scene
+
+visual = Image.open("assets/visual-scene.png")
+with open("src/ascii_christmas/particle_engine.py", encoding="utf-8") as source_file:
+    code_panel = render_code_panel(
+        source_file.read(),
+        filename="particle_engine.py",
+        start_line=1,
+    )
+
+frame = compose_vertical_scene(visual, code_panel)
+frame.save("output/layout-preview.png")
+~~~
+
+The code panel accepts start_line, highlight_line and frame_index, so the timeline can scroll source code and animate its caret.
 
 ## Run the tests
 
@@ -98,22 +118,22 @@ pytest
 src/ascii_christmas/
   renderer.py        Image-to-ASCII conversion and PNG rendering
   particle_engine.py Image target sampling and deterministic particle simulation
+  scene.py           Portrait two-panel layout and image compositing
+  code_panel.py      Syntax-coloured source-code panel
   cli.py             Command-line interface
   __main__.py        python -m entry point
 
 tests/
-  test_renderer.py       Renderer tests
-  test_particle_engine.py Particle-engine tests
+  test_renderer.py
+  test_particle_engine.py
+  test_scene.py
+  test_code_panel.py
 
 assets/              Source images and other project assets
 output/              Generated previews and final renders (not committed)
 docs/
   ROADMAP.md         Implementation phases
 ~~~
-
-## Development roadmap
-
-See docs/ROADMAP.md for the planned milestones.
 
 ## Working principles
 
