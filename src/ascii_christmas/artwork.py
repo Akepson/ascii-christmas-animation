@@ -58,10 +58,10 @@ def _draw_tree(
     # Trunk and layered evergreen silhouette.
     draw.rectangle((842, 820, 910, 1020), fill=(83, 48, 31))
     tiers = [
-        (95, 385, 690, (18, 83, 61)),
-        (270, 570, 760, (17, 94, 66)),
-        (455, 745, 840, (16, 104, 71)),
-        (650, 860, 930, (14, 88, 62)),
+        (95, 385, 690, (28, 118, 78)),
+        (270, 570, 760, (26, 137, 86)),
+        (455, 745, 840, (22, 154, 91)),
+        (650, 860, 930, (20, 126, 77)),
     ]
     for top, half_width, bottom, color in tiers:
         draw.polygon(
@@ -71,12 +71,12 @@ def _draw_tree(
                 (center_x + half_width, bottom),
             ],
             fill=color,
-            outline=(49, 126, 82),
+            outline=(57, 147, 93),
         )
         draw.line(
             (center_x - half_width + 28, bottom - 10, center_x, top + 50,
              center_x + half_width - 28, bottom - 10),
-            fill=(67, 145, 98),
+            fill=(78, 169, 112),
             width=5,
             joint="curve",
         )
