@@ -18,6 +18,14 @@ def test_christmas_artwork_has_requested_size_and_is_reproducible():
     assert len(np.unique(np.asarray(first).reshape(-1, 3), axis=0)) > 20
 
 
+def test_christmas_tree_keeps_a_clear_green_contrast():
+    artwork = create_christmas_artwork(seed=10)
+    tree_pixel = np.asarray(artwork)[832, 875]
+
+    assert int(tree_pixel[1]) >= 145
+    assert int(tree_pixel[1]) > int(tree_pixel[0]) * 1.5
+
+
 def test_generated_artwork_can_be_sampled_for_particle_targets():
     artwork = create_christmas_artwork((240, 235), seed=5)
     targets = sample_image_targets(artwork, 500, seed=5)

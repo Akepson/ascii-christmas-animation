@@ -78,7 +78,7 @@ ascii-christmas-render \
   --duration 18
 ~~~
 
-Use `--no-crt` to disable scanlines, noise and vignette. The renderer streams one frame at a time into FFmpeg rather than retaining the whole animation in memory.
+The default quality is set to 6/10 for a smaller H.264 file with a good visual balance; raise it toward 10 for maximum quality or lower it for a smaller file. Use `--no-crt` to disable scanlines, noise and vignette. The renderer streams one frame at a time into FFmpeg rather than retaining the whole animation in memory.
 
 ## Generate frames programmatically
 

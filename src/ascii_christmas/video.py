@@ -27,7 +27,7 @@ def export_mp4(
     output: str | Path,
     *,
     fps: float = 30,
-    quality: int = 8,
+    quality: int = 6,
     codec: str = "libx264",
 ) -> VideoExportResult:
     """Encode RGB frames into an H.264 MP4 without buffering the full video.

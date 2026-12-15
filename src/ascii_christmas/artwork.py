@@ -58,10 +58,10 @@ def _draw_tree(
     # Trunk and layered evergreen silhouette.
     draw.rectangle((842, 820, 910, 1020), fill=(83, 48, 31))
     tiers = [
-        (95, 385, 690, (13, 61, 49)),
-        (270, 570, 760, (12, 72, 53)),
-        (455, 745, 840, (10, 78, 56)),
-        (650, 860, 930, (9, 65, 48)),
+        (95, 385, 690, (34, 164, 88)),
+        (270, 570, 760, (31, 190, 100)),
+        (455, 745, 840, (28, 212, 112)),
+        (650, 860, 930, (25, 178, 92)),
     ]
     for top, half_width, bottom, color in tiers:
         draw.polygon(
@@ -71,27 +71,27 @@ def _draw_tree(
                 (center_x + half_width, bottom),
             ],
             fill=color,
-            outline=(31, 99, 70),
+            outline=(76, 182, 106),
         )
         draw.line(
             (center_x - half_width + 28, bottom - 10, center_x, top + 50,
              center_x + half_width - 28, bottom - 10),
-            fill=(35, 108, 73),
+            fill=(100, 205, 132),
             width=5,
             joint="curve",
         )
 
     # Soft golden star.
-    star_color = (255, 213, 112)
+    star_color = (255, 229, 154)
     lights.append((center_x, 104, star_color, 18))
     draw.polygon(
         _star_points(center_x, 104, 49, 21),
         fill=star_color,
-        outline=(255, 238, 180),
+        outline=(255, 246, 210),
     )
 
     # Curved garlands.
-    garland_colors = [(218, 164, 73), (198, 70, 72), (80, 161, 133)]
+    garland_colors = [(255, 190, 85), (255, 92, 80), (105, 210, 158)]
     for index, y in enumerate((370, 535, 690, 835)):
         half = (y - 75) * 0.43
         points = [
@@ -108,10 +108,10 @@ def _draw_tree(
         )
 
     ornament_colors = [
-        (220, 57, 57),
-        (245, 190, 76),
-        (69, 153, 183),
-        (202, 202, 176),
+        (255, 87, 67),
+        (255, 207, 95),
+        (88, 183, 205),
+        (255, 225, 172),
     ]
     for _ in range(34):
         y = int(rng.integers(245, 915))
@@ -125,7 +125,7 @@ def _draw_tree(
             outline=(255, 223, 153),
             width=2,
         )
-        lights.append((x, y, color, radius + 3))
+        lights.append((x, y, color, radius + 7))
 
     # Small warm-white bulbs along the branches.
     for _ in range(56):
@@ -133,9 +133,9 @@ def _draw_tree(
         spread = max(24, int((y - 70) * 0.43))
         x = int(rng.integers(center_x - spread, center_x + spread + 1))
         radius = int(rng.integers(2, 5))
-        color = (255, 224, 159)
+        color = (255, 236, 190)
         draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=color)
-        lights.append((x, y, color, radius * 3))
+        lights.append((x, y, color, radius * 4))
 
     # Wrapped gifts below the tree.
     draw.rectangle((738, 900, 830, 982), fill=(135, 47, 57), outline=(222, 164, 91), width=4)
