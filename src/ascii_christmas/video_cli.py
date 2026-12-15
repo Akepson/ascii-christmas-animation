@@ -16,12 +16,6 @@ def build_parser() -> argparse.ArgumentParser:
         description="Render the ASCII Christmas animation to an H.264 MP4.",
     )
     parser.add_argument(
-        "--source",
-        type=Path,
-        default=Path("src/ascii_christmas/animation.py"),
-        help="Python source displayed in the lower editor panel.",
-    )
-    parser.add_argument(
         "--output",
         type=Path,
         default=Path("output/christmas-animation.mp4"),
@@ -62,11 +56,7 @@ def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
 
-    if not args.source.is_file():
-        parser.error(f"Code source file not found: {args.source}")
-
     try:
-        code_source = args.source.read_text(encoding="utf-8")
         config = AnimationConfig(
             canvas_size=(args.width, args.height),
             fps=args.fps,
@@ -75,7 +65,7 @@ def main() -> int:
             seed=args.seed,
         )
         crt_config = None if args.no_crt else CRTConfig()
-        frames = iter_animation_frames(code_source, config, crt_config=crt_config)
+        frames = iter_animation_frames(config, crt_config=crt_config)
         result = export_mp4(
             frames,
             args.output,

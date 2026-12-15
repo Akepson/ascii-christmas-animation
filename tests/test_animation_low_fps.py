@@ -16,9 +16,7 @@ def test_animation_ends_on_a_black_frame_at_one_fps():
         fade_start_seconds=16.4,
         seed=15,
     )
-    frames = list(
-        iter_animation_frames("print('slow-fps')", config, crt_config=None)
-    )
+    frames = list(iter_animation_frames(config, crt_config=None))
 
     assert len(frames) == 18
     assert np.max(np.asarray(frames[-1])) == 0

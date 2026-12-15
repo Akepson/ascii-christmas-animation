@@ -9,7 +9,8 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from ascii_christmas.renderer import render_ascii_image
 
-BASE_SIZE = (1080, 1056)
+BASE_SIZE = (1080, 1920)
+SCENE_SIZE = (1080, 1056)
 RGBColor = tuple[int, int, int]
 
 
@@ -242,8 +243,8 @@ def create_christmas_artwork(
     if len(size) != 2 or size[0] <= 0 or size[1] <= 0:
         raise ValueError("size must be a positive (width, height) pair")
 
-    width, height = BASE_SIZE
-    image = Image.new("RGB", BASE_SIZE, (5, 8, 16))
+    width, height = SCENE_SIZE
+    image = Image.new("RGB", SCENE_SIZE, (5, 8, 16))
     draw = ImageDraw.Draw(image)
 
     # Deep blue-green night gradient.
@@ -300,9 +301,54 @@ def create_christmas_artwork(
     for x, y, color, radius in foreground_lights:
         draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=color)
 
+    # Build a portrait canvas around the original undistorted artwork.
+    # This preserves the cat and tree proportions while giving the greeting
+    # and floating particles breathing room above and below the scene.
+    portrait = Image.new("RGB", BASE_SIZE, (5, 8, 17))
+    portrait_draw = ImageDraw.Draw(portrait)
+    portrait_top = np.array((5, 8, 17), dtype=np.float32)
+    portrait_bottom = np.array((13, 26, 29), dtype=np.float32)
+    for y in range(BASE_SIZE[1]):
+        blend = y / max(1, BASE_SIZE[1] - 1)
+        color = tuple(
+            np.rint(portrait_top * (1 - blend) + portrait_bottom * blend).astype(np.uint8)
+        )
+        portrait_draw.line((0, y, BASE_SIZE[0], y), fill=color)
+
+    # Sparse distant stars occupy the negative space around the main scene.
+    background_rng = np.random.default_rng(seed + 101)
+    for _ in range(190):
+        x = int(background_rng.integers(16, BASE_SIZE[0] - 16))
+        if background_rng.random() < 0.58:
+            y = int(background_rng.integers(24, 390))
+        else:
+            y = int(background_rng.integers(1510, BASE_SIZE[1] - 20))
+        radius = int(background_rng.integers(1, 3))
+        brightness = int(background_rng.integers(74, 145))
+        star_color = (brightness, min(205, brightness + 25), min(225, brightness + 42))
+        portrait_draw.ellipse(
+            (x - radius, y - radius, x + radius, y + radius),
+            fill=star_color,
+        )
+
+    scene_y = (BASE_SIZE[1] - SCENE_SIZE[1]) // 2
+    portrait.paste(image, (0, scene_y))
+
+    # A restrained floor reflection continues into the lower portrait area.
+    portrait_draw = ImageDraw.Draw(portrait)
+    portrait_draw.ellipse(
+        (165, scene_y + SCENE_SIZE[1] - 4, 940, scene_y + SCENE_SIZE[1] + 74),
+        fill=(10, 25, 29),
+    )
+    portrait_draw.line(
+        (100, scene_y + SCENE_SIZE[1] + 28, 980, scene_y + SCENE_SIZE[1] + 28),
+        fill=(27, 47, 49),
+        width=2,
+    )
+
     if size != BASE_SIZE:
-        image = image.resize(size, Image.Resampling.LANCZOS)
-    return image
+        portrait = portrait.resize(size, Image.Resampling.LANCZOS)
+    return portrait
 
 
 def render_ascii_christmas_artwork(

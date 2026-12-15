@@ -1,3 +1,5 @@
+import inspect
+
 import numpy as np
 import pytest
 
@@ -29,7 +31,14 @@ def test_animation_config_calculates_frame_count():
     assert config.frame_count == 10
 
 
-def test_animation_frame_iterator_returns_deterministic_portrait_frames():
+def test_animation_api_does_not_accept_or_render_source_code():
+    parameters = inspect.signature(iter_animation_frames).parameters
+
+    assert "code_source" not in parameters
+    assert "source" not in parameters
+
+
+def test_animation_frame_iterator_returns_deterministic_fullscreen_frames():
     config = AnimationConfig(
         canvas_size=(240, 426),
         fps=2,
@@ -42,10 +51,9 @@ def test_animation_frame_iterator_returns_deterministic_portrait_frames():
         fade_start_seconds=1.0,
         seed=23,
     )
-    source = "def animate(frame):\n    return frame + 1\n"
 
-    first_run = list(iter_animation_frames(source, config))
-    second_run = list(iter_animation_frames(source, config))
+    first_run = list(iter_animation_frames(config, crt_config=None))
+    second_run = list(iter_animation_frames(config, crt_config=None))
 
     assert len(first_run) == config.frame_count == 3
     assert all(frame.size == config.canvas_size for frame in first_run)
@@ -53,6 +61,11 @@ def test_animation_frame_iterator_returns_deterministic_portrait_frames():
     assert [frame.tobytes() for frame in first_run] == [
         frame.tobytes() for frame in second_run
     ]
+
+
+def test_default_artwork_and_animation_use_full_portrait_canvas():
+    assert create_christmas_artwork().size == (1080, 1920)
+    assert AnimationConfig().canvas_size == (1080, 1920)
 
 
 def test_animation_ends_on_a_black_frame():
@@ -69,7 +82,7 @@ def test_animation_ends_on_a_black_frame():
         seed=4,
     )
 
-    frames = list(iter_animation_frames("print('hello')", config))
+    frames = list(iter_animation_frames(config, crt_config=None))
     last_pixels = np.asarray(frames[-1])
 
     assert np.max(last_pixels) == 0
@@ -106,9 +119,7 @@ def test_animation_supports_short_durations_less_than_one_second():
         fade_start_seconds=0.75,
         seed=15,
     )
-    frames = list(
-        iter_animation_frames("print('short')", config, crt_config=None)
-    )
+    frames = list(iter_animation_frames(config, crt_config=None))
 
     assert len(frames) == config.frame_count == 2
     assert all(frame.size == config.canvas_size for frame in frames)

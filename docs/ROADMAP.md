@@ -17,29 +17,28 @@ The project is built incrementally. Each phase should be testable before the nex
 - [x] Add seeded randomness so tests and renders can be reproduced
 - [x] Handle empty target sets, transparent pixels and invalid parameters
 
-## Phase 3 — Scene composition and artwork
+## Phase 3 — Full-screen artwork
 
-- [x] Define the vertical 9:16 canvas and two-panel scene layout
-- [x] Compose an upper visual region and lower code-editor region
-- [x] Render Python source with syntax colours, line numbers and a blinking caret
-- [x] Create a deterministic cat-and-Christmas-tree illustration in Pillow
-- [x] Convert the generated illustration into ASCII glyph artwork
+- [x] Create a full-height 9:16 cat-and-Christmas-tree illustration
+- [x] Preserve the cat and tree proportions on a portrait canvas
+- [x] Convert the complete portrait artwork into ASCII glyphs
 - [x] Add open and closed cat-eye states
+- [x] Remove the lower source-code panel and split-screen layout
 
 ## Phase 4 — Animation timeline
 
 - [x] Build a deterministic frame iterator
-- [x] Reveal the scene with particles converging toward the artwork
+- [x] Reveal the full-screen scene with particles converging toward the artwork
 - [x] Animate the cat's eye blink
 - [x] Add a short greeting and floating hearts
-- [x] Scroll the code panel and blink its caret
 - [x] Fade the complete composition to black
 
-## Phase 5 — CRT effects and video rendering (in progress)
+## Phase 5 — CRT effects and video rendering
 
 - [x] Add subtle scanlines, deterministic noise and vignette
 - [x] Stream frames into an H.264 MP4 without buffering the full animation
 - [x] Add a command-line MP4 renderer
+- [x] Remove the source-code file argument from the render command
 - [ ] Tune export quality and render time on the target machine
 - [ ] Validate the full 1080 × 1920, 30 FPS, 18-second output
 
@@ -52,6 +51,7 @@ The project is built incrementally. Each phase should be testable before the nex
 
 ## Explicitly out of scope
 
+- Terminal or source-code panel in the video
 - Instagram logo
 - Social-media handle
 - Branded social outro

@@ -62,7 +62,7 @@ def test_export_mp4_requires_even_dimensions(tmp_path):
         export_mp4(_sample_frames(size=(63, 48)), tmp_path / "odd.mp4")
 
 
-def test_animation_frames_can_be_streamed_directly_to_mp4(tmp_path):
+def test_fullscreen_animation_frames_can_be_streamed_directly_to_mp4(tmp_path):
     pytest.importorskip("imageio_ffmpeg")
     from ascii_christmas.animation import AnimationConfig, iter_animation_frames
 
@@ -78,8 +78,13 @@ def test_animation_frames_can_be_streamed_directly_to_mp4(tmp_path):
         fade_start_seconds=0.75,
         seed=15,
     )
-    frames = iter_animation_frames("print('integrated')", config, crt_config=None)
-    result = export_mp4(frames, tmp_path / "animation.mp4", fps=config.fps, quality=4)
+    frames = iter_animation_frames(config, crt_config=None)
+    result = export_mp4(
+        frames,
+        tmp_path / "animation.mp4",
+        fps=config.fps,
+        quality=4,
+    )
 
     assert result.frame_count == config.frame_count
     assert result.size == config.canvas_size
