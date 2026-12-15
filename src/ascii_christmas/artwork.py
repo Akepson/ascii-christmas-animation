@@ -153,8 +153,10 @@ def _draw_window_view(
 ) -> None:
     """Paint a snowy night town behind the existing window frame."""
     left, top, right, bottom = 52, 61, 603, 808
-    sky_top = np.array((8, 15, 34), dtype=np.float32)
-    sky_bottom = np.array((18, 39, 55), dtype=np.float32)
+    # Lift the mid-tones so the snowy town remains legible after ASCII
+    # conversion and the CRT vignette, while keeping a deep-blue night.
+    sky_top = np.array((12, 24, 48), dtype=np.float32)
+    sky_bottom = np.array((29, 53, 78), dtype=np.float32)
     for y in range(top, bottom):
         blend = (y - top) / max(1, bottom - top - 1)
         color = tuple(np.rint(sky_top * (1 - blend) + sky_bottom * blend).astype(np.uint8))
@@ -178,18 +180,18 @@ def _draw_window_view(
         (489, 658, 602, 808),
     )
     for index, (x0, y0, x1, y1) in enumerate(buildings):
-        shade = 17 + (index % 3) * 5
-        draw.rectangle((x0, y0, x1, y1), fill=(shade, shade + 7, shade + 17),
-                       outline=(46, 61, 76), width=2)
+        shade = 31 + (index % 3) * 6
+        draw.rectangle((x0, y0, x1, y1), fill=(shade, shade + 11, shade + 25),
+                       outline=(72, 91, 112), width=2)
         for wx in range(x0 + 10, x1 - 5, 17):
             for wy in range(y0 + 18, y1 - 12, 25):
-                if rng.random() < 0.58:
-                    warm = (255, int(rng.integers(174, 218)), int(rng.integers(105, 160)))
-                    draw.rectangle((wx, wy, wx + 6, wy + 11), fill=warm)
+                if rng.random() < 0.68:
+                    warm = (255, int(rng.integers(188, 226)), int(rng.integers(128, 178)))
+                    draw.rectangle((wx, wy, wx + 7, wy + 13), fill=warm)
 
     draw.line((left, 772, 145, 760, 205, 775, 274, 758, 345, 770, 425, 756,
-               505, 770, right, 759), fill=(169, 197, 211), width=3, joint="curve")
-    draw.rectangle((left, 779, right, bottom), fill=(9, 20, 34))
+               505, 770, right, 759), fill=(190, 218, 236), width=4, joint="curve")
+    draw.rectangle((left, 779, right, bottom), fill=(15, 29, 48))
     for _ in range(34):
         x = int(rng.integers(left + 4, right - 4))
         y = int(rng.integers(80, 755))
@@ -324,11 +326,11 @@ def create_christmas_artwork(
     _draw_window_view(draw, lights, rng)
 
     # Window frame and faint horizontal reflections behind the cat.
-    draw.rounded_rectangle((45, 54, 610, 815), radius=16, outline=(36, 57, 69), width=5)
-    draw.line((325, 58, 325, 806), fill=(25, 45, 55), width=3)
-    draw.line((49, 390, 606, 390), fill=(25, 45, 55), width=3)
-    draw.line((60, 110, 590, 110), fill=(39, 63, 72), width=2)
-    draw.line((60, 760, 590, 760), fill=(39, 63, 72), width=2)
+    draw.rounded_rectangle((45, 54, 610, 815), radius=16, outline=(64, 87, 108), width=6)
+    draw.line((325, 58, 325, 806), fill=(43, 66, 88), width=4)
+    draw.line((49, 390, 606, 390), fill=(43, 66, 88), width=4)
+    draw.line((60, 110, 590, 110), fill=(58, 82, 103), width=2)
+    draw.line((60, 760, 590, 760), fill=(58, 82, 103), width=2)
 
     # Distant stars and a few soft window lights.
     for _ in range(95):
