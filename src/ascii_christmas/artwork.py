@@ -145,7 +145,7 @@ def _draw_tree(
     draw.arc((782, 864, 822, 910), 190, 360, fill=(235, 190, 108), width=6)
 
 
-def _draw_cat(draw: ImageDraw.ImageDraw) -> None:
+def _draw_cat(draw: ImageDraw.ImageDraw, *, eyes_open: bool = True) -> None:
     fur = (190, 198, 207)
     fur_light = (224, 228, 233)
     fur_shadow = (130, 143, 156)
@@ -189,15 +189,20 @@ def _draw_cat(draw: ImageDraw.ImageDraw) -> None:
     draw.ellipse((540, 474, 635, 548), fill=(231, 163, 169))
 
     # Large green eyes, dark pupils and catchlights.
-    eye_white = (228, 237, 224)
-    iris = (72, 155, 108)
-    for cx in (388, 540):
-        draw.ellipse((cx - 48, 393, cx + 48, 506), fill=eye_white, outline=(82, 99, 108), width=4)
-        draw.ellipse((cx - 35, 407, cx + 35, 493), fill=iris, outline=(27, 76, 62), width=3)
-        draw.ellipse((cx - 17, 414, cx + 18, 491), fill=dark)
-        draw.ellipse((cx - 20, 417, cx - 4, 436), fill=(255, 255, 255))
-        draw.ellipse((cx + 11, 454, cx + 21, 465), fill=(218, 238, 225))
-        draw.arc((cx - 49, 390, cx + 49, 509), 190, 350, fill=(72, 84, 94), width=5)
+    if eyes_open:
+        eye_white = (228, 237, 224)
+        iris = (72, 155, 108)
+        for cx in (388, 540):
+            draw.ellipse((cx - 48, 393, cx + 48, 506), fill=eye_white, outline=(82, 99, 108), width=4)
+            draw.ellipse((cx - 35, 407, cx + 35, 493), fill=iris, outline=(27, 76, 62), width=3)
+            draw.ellipse((cx - 17, 414, cx + 18, 491), fill=dark)
+            draw.ellipse((cx - 20, 417, cx - 4, 436), fill=(255, 255, 255))
+            draw.ellipse((cx + 11, 454, cx + 21, 465), fill=(218, 238, 225))
+            draw.arc((cx - 49, 390, cx + 49, 509), 190, 350, fill=(72, 84, 94), width=5)
+    else:
+        for cx in (388, 540):
+            draw.arc((cx - 49, 425, cx + 49, 493), 190, 350, fill=dark, width=8)
+            draw.line((cx - 35, 464, cx + 35, 464), fill=fur_shadow, width=5)
 
     # Nose, mouth and whiskers.
     draw.polygon([(451, 535), (477, 535), (464, 554)], fill=(210, 111, 130))
@@ -231,6 +236,7 @@ def create_christmas_artwork(
     size: tuple[int, int] = BASE_SIZE,
     *,
     seed: int = 17,
+    eyes_open: bool = True,
 ) -> Image.Image:
     """Create the original cat-and-tree illustration as an RGB image."""
     if len(size) != 2 or size[0] <= 0 or size[1] <= 0:
@@ -280,7 +286,7 @@ def create_christmas_artwork(
     draw.rectangle((0, 1000, width, 1055), fill=(7, 13, 19))
     draw.line((0, 1000, width, 1000), fill=(40, 58, 59), width=3)
     draw.ellipse((190, 995, 770, 1030), fill=(30, 55, 55))
-    _draw_cat(draw)
+    _draw_cat(draw, eyes_open=eyes_open)
 
     # A few festive light points in the foreground.
     foreground_lights = [
@@ -306,11 +312,12 @@ def render_ascii_christmas_artwork(
     font_size: int = 10,
     color: bool = True,
     seed: int = 17,
+    eyes_open: bool = True,
 ) -> Image.Image:
     """Generate the illustration and convert it into ASCII glyph artwork."""
     if columns < 1:
         raise ValueError("columns must be greater than zero")
-    illustration = create_christmas_artwork(size, seed=seed)
+    illustration = create_christmas_artwork(size, seed=seed, eyes_open=eyes_open)
     return render_ascii_image(
         illustration,
         columns=columns,
