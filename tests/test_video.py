@@ -1,7 +1,12 @@
 from PIL import Image
+import inspect
 import pytest
 
 from ascii_christmas.video import export_mp4
+
+
+def test_h264_export_uses_balanced_quality_by_default():
+    assert inspect.signature(export_mp4).parameters["quality"].default == 6
 
 
 def _sample_frames(count=4, size=(64, 48)):
