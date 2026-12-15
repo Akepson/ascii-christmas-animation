@@ -2,19 +2,21 @@
 
 The project is built incrementally. Each phase should be testable before the next one is integrated.
 
-## Phase 1 — ASCII renderer (current)
+## Phase 1 — ASCII renderer
 
 - [x] Image-to-character conversion
 - [x] Monochrome and sampled-colour PNG output
 - [x] Command-line interface
 - [x] Unit tests for core conversion and raster output
 
-## Phase 2 — Particle engine
+## Phase 2 — Particle engine (implemented; CI validation pending)
 
-- [ ] Define a deterministic particle model (position, velocity, lifetime, colour)
-- [ ] Sample target points from a silhouette or source image
-- [ ] Animate particles from a dispersed state into the target
-- [ ] Add seeded randomness so tests and renders can be reproduced
+- [x] Define a deterministic particle model (position, velocity, lifetime, colour)
+- [x] Sample target points from a silhouette or source image
+- [x] Initialize particles in a dispersed state and attract them to image targets
+- [x] Add seeded randomness so tests and renders can be reproduced
+- [x] Handle empty target sets, transparent pixels and invalid parameters
+- [ ] Validate the implementation in GitHub Actions
 
 ## Phase 3 — Scene composition
 
