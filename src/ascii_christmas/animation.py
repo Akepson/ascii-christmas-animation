@@ -964,8 +964,10 @@ def _add_greeting(
         ImageDraw.Draw(text_alpha).rectangle(
             (reveal_right, 0, width - 1, height - 1), fill=0
         )
+    glow_clip_start = min(width, reveal_right + 4)
+    if glow_clip_start < width:
         ImageDraw.Draw(glow_alpha).rectangle(
-            (reveal_right + 4, 0, width - 1, height - 1), fill=0
+            (glow_clip_start, 0, width - 1, height - 1), fill=0
         )
 
     text_layer = ascii_greeting.copy()
