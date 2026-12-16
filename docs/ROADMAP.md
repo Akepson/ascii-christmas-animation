@@ -70,7 +70,7 @@ The project is built incrementally. Each phase should be testable before the nex
 - [ ] Add a more visible full-body bob/idle movement
 - [x] Add the small “mew” moment / mouth expression from the reference
 - [x] Animate the string of colourful lights near the cat’s paws/body
-- [x] Make ASCII-glyph hearts rise and drift, rather than remaining at fixed positions
+- [x] Add seven staggered, rising ASCII-glyph hearts in three sizes around the cat and tree
 - [x] Reveal “Merry Christmas my Doudounee” progressively as luminous ASCII glyphs
 - [x] Preserve the full-screen composition and final fade to black
 - [x] Keep the source-code panel, Instagram logo, handle and branded outro excluded
