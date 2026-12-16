@@ -77,9 +77,10 @@ def test_greeting_has_seven_staggered_hearts_around_the_cat():
     assert len(GREETING_HEART_LAYOUT) == 7
     assert len({spec[0] for spec in GREETING_HEART_LAYOUT}) == 7
     assert {spec[3] for spec in GREETING_HEART_LAYOUT} == {0, 1, 2}
-    assert [spec[5] for spec in GREETING_HEART_LAYOUT] == sorted(
-        spec[5] for spec in GREETING_HEART_LAYOUT
-    )
+    stagger_delays = [spec[5] for spec in GREETING_HEART_LAYOUT]
+    assert len(set(stagger_delays)) == 7
+    assert min(stagger_delays) == 0.0
+    assert max(stagger_delays) >= 1.0
 
 
 def test_window_snow_is_bright_and_dense_enough_to_read():
