@@ -9,6 +9,7 @@ import ascii_christmas.renderer as ascii_renderer
 from ascii_christmas.animation import (
     AnimationConfig,
     GREETING_TEXT,
+    GREETING_HEART_LAYOUT,
     _fit_greeting_font,
     _body_breath_overlay,
     _colourful_light_string_overlay,
@@ -70,6 +71,15 @@ def test_personalized_greeting_and_hearts_are_ascii_glyph_layers():
         assert heart_alpha.max() > 0
         assert np.count_nonzero(heart_alpha) > 50
         assert len(np.unique(heart_alpha)) > 5
+
+
+def test_greeting_has_seven_staggered_hearts_around_the_cat():
+    assert len(GREETING_HEART_LAYOUT) == 7
+    assert len({spec[0] for spec in GREETING_HEART_LAYOUT}) == 7
+    assert {spec[3] for spec in GREETING_HEART_LAYOUT} == {0, 1, 2}
+    assert [spec[5] for spec in GREETING_HEART_LAYOUT] == sorted(
+        spec[5] for spec in GREETING_HEART_LAYOUT
+    )
 
 
 def test_window_snow_is_bright_and_dense_enough_to_read():
