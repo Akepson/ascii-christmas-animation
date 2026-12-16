@@ -24,6 +24,18 @@ from ascii_christmas.renderer import render_ascii_image
 RGBColor = tuple[int, int, int]
 GREETING_TEXT = "Merry Christmas my Doudounee"
 
+# (x, starting_y, ending_y, sprite_index, opacity, stagger_seconds)
+# Keep hearts around the cat and tree, away from the top-line greeting.
+GREETING_HEART_LAYOUT = (
+    (0.12, 0.82, 0.42, 2, 0.72, 0.00),
+    (0.21, 0.76, 0.35, 0, 0.96, 0.38),
+    (0.30, 0.86, 0.54, 1, 0.66, 0.76),
+    (0.70, 0.80, 0.38, 0, 0.92, 0.19),
+    (0.80, 0.92, 0.55, 1, 0.66, 0.95),
+    (0.89, 0.84, 0.45, 2, 0.76, 0.57),
+    (0.64, 0.88, 0.51, 2, 0.58, 1.33),
+)
+
 
 @dataclass(frozen=True, slots=True)
 class AnimationConfig:
@@ -979,25 +991,31 @@ def _add_greeting(
     overlay = Image.alpha_composite(image.convert("RGBA"), glow_layer)
     overlay = Image.alpha_composite(overlay, text_layer)
 
-    # Hearts rise from the paws as ASCII-glyph silhouettes, not solid icons.
-    drift_progress = _smoothstep(
-        (time_seconds - config.greeting_start_seconds) / 4.0
-    )
-    drift = round(math.sin(time_seconds * 2.1) * height * 0.012)
-    heart_specs = (
-        (0.18, 0.70 - 0.34 * drift_progress, 0, 1.0),
-        (0.79, 0.74 - 0.42 * drift_progress, 1, 1.0),
-        (0.29, 0.76 - 0.46 * drift_progress, 2, 0.55),
-    )
+    # Seven ASCII-glyph hearts drift up in a staggered sequence around the cat.
+    # Each one has its own rise, sway and fade, creating a fuller but still airy
+    # trail without covering the greeting at the top of the portrait.
     heart_alpha = int(210 * opacity)
-    for x_ratio, y_ratio, sprite_index, heart_opacity in heart_specs:
+    for x_ratio, start_y, end_y, sprite_index, heart_opacity, delay in GREETING_HEART_LAYOUT:
+        age = time_seconds - config.greeting_start_seconds - delay
+        appear = _smoothstep(age / 0.24)
+        disappear = 1.0 - _smoothstep((age - 4.05) / 0.70)
+        presence = appear * disappear
+        if presence <= 0.0:
+            continue
+
+        rise = _smoothstep(age / 3.8)
+        y_ratio = start_y + (end_y - start_y) * rise
+        sway = math.sin(time_seconds * 1.9 + delay * 2.7) * height * 0.006
         sprite = heart_sprites[sprite_index].copy()
         sprite_alpha = sprite.getchannel("A").point(
-            lambda value: round(value * heart_alpha * heart_opacity / 255)
+            lambda value: round(
+                value * heart_alpha * heart_opacity * presence / 255
+            )
         )
         sprite.putalpha(sprite_alpha)
-        x = round(width * x_ratio) - sprite.width // 2
-        y = round(height * y_ratio) + drift - sprite.height // 2
+        x_drift = math.sin(time_seconds * 1.45 + delay * 3.0) * width * 0.006
+        x = round(width * x_ratio + x_drift) - sprite.width // 2
+        y = round(height * y_ratio + sway) - sprite.height // 2
         overlay.alpha_composite(sprite, (x, y))
 
     return overlay.convert("RGB")
