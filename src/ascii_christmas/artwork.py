@@ -269,8 +269,8 @@ def _draw_window_view(
     left, top, right, bottom = 52, 61, 603, 808
     # Lift the mid-tones so the snowy town remains legible after ASCII
     # conversion and the CRT vignette, while keeping a deep-blue night.
-    sky_top = np.array((22, 38, 70), dtype=np.float32)
-    sky_bottom = np.array((47, 78, 108), dtype=np.float32)
+    sky_top = np.array((37, 58, 91), dtype=np.float32)
+    sky_bottom = np.array((65, 94, 126), dtype=np.float32)
     for y in range(top, bottom):
         blend = (y - top) / max(1, bottom - top - 1)
         color = tuple(np.rint(sky_top * (1 - blend) + sky_bottom * blend).astype(np.uint8))
@@ -300,12 +300,12 @@ def _draw_window_view(
         (489, 658, 602, 808),
     )
     for index, (x0, y0, x1, y1) in enumerate(buildings):
-        shade = 48 + (index % 3) * 8
+        shade = 68 + (index % 3) * 9
         draw.rectangle(
             (x0, y0, x1, y1),
             fill=(shade, shade + 13, shade + 29),
-            outline=(104, 128, 153),
-            width=3,
+            outline=(142, 165, 190),
+            width=4,
         )
         for wx in range(x0 + 9, x1 - 5, 16):
             for wy in range(y0 + 16, y1 - 12, 24):
@@ -324,7 +324,7 @@ def _draw_window_view(
         width=5,
         joint="curve",
     )
-    draw.rectangle((left, 779, right, bottom), fill=(27, 45, 67))
+    draw.rectangle((left, 779, right, bottom), fill=(43, 62, 82))
     for _ in range(62):
         x = int(rng.integers(left + 4, right - 4))
         y = int(rng.integers(80, 755))
@@ -337,8 +337,10 @@ def _draw_window_view(
 
 def _draw_room_shell(draw: ImageDraw.ImageDraw) -> None:
     """Create the warm wall, skirting board, timber floor and rug of the room."""
-    wall_top = np.array((91, 57, 58), dtype=np.float32)
-    wall_bottom = np.array((125, 74, 57), dtype=np.float32)
+    # Brighter, warm rose-plaster tones produce enough glyph density to read
+    # as a lit interior wall after the image is converted to ASCII characters.
+    wall_top = np.array((116, 74, 77), dtype=np.float32)
+    wall_bottom = np.array((151, 92, 72), dtype=np.float32)
     for y in range(928):
         blend = y / 927
         color = tuple(
@@ -356,8 +358,8 @@ def _draw_room_shell(draw: ImageDraw.ImageDraw) -> None:
     draw.line((0, 927, 1079, 927), fill=(236, 166, 99), width=6)
     draw.line((0, 950, 1079, 950), fill=(58, 32, 28), width=4)
 
-    floor_top = np.array((148, 94, 61), dtype=np.float32)
-    floor_bottom = np.array((73, 44, 37), dtype=np.float32)
+    floor_top = np.array((151, 96, 63), dtype=np.float32)
+    floor_bottom = np.array((108, 67, 48), dtype=np.float32)
     for y in range(953, 1056):
         blend = (y - 953) / 102
         color = tuple(
@@ -367,16 +369,16 @@ def _draw_room_shell(draw: ImageDraw.ImageDraw) -> None:
 
     # Floorboards converge gently toward the back wall.
     for y in (979, 1008, 1037):
-        draw.line((0, y, 1079, y), fill=(143, 92, 63), width=3)
+        draw.line((0, y, 1079, y), fill=(185, 125, 81), width=4)
     for x in range(-250, 1400, 150):
-        draw.line((540, 952, x, 1055), fill=(91, 53, 43), width=3)
+        draw.line((540, 952, x, 1055), fill=(112, 67, 48), width=3)
 
     # The cat sits on a soft burgundy rug, visibly inside the room.
     draw.ellipse(
         (145, 958, 790, 1090),
-        fill=(96, 39, 51),
-        outline=(230, 162, 94),
-        width=10,
+        fill=(119, 46, 61),
+        outline=(245, 180, 108),
+        width=11,
     )
     draw.ellipse(
         (169, 972, 766, 1077),
@@ -446,8 +448,8 @@ def _draw_curtains(draw: ImageDraw.ImageDraw) -> None:
             (544, 53), (625, 53), (616, 171), (632, 288),
             (612, 410), (628, 540), (613, 680), (634, 824), (570, 824),
         ],
-        fill=(91, 34, 49),
-        outline=(151, 79, 74),
+        fill=(148, 37, 57),
+        outline=(226, 112, 92),
     )
 
     # Fold highlights and narrow gold tie-backs make the fabric read clearly.
@@ -639,10 +641,12 @@ def create_christmas_artwork(
 
     # Extend the same room beyond the central artwork: the empty upper area is
     # the warm wall, while the lower portrait area continues as timber flooring.
-    wall_top = np.array((62, 38, 43), dtype=np.float32)
-    wall_bottom = np.array((91, 57, 58), dtype=np.float32)
-    floor_top = np.array((73, 44, 37), dtype=np.float32)
-    floor_bottom = np.array((94, 57, 40), dtype=np.float32)
+    # Carry enough warm midtone into the portrait margins so they remain
+    # visibly part of the room once the source image is rendered as ASCII.
+    wall_top = np.array((111, 69, 74), dtype=np.float32)
+    wall_bottom = np.array((139, 84, 74), dtype=np.float32)
+    floor_top = np.array((117, 72, 50), dtype=np.float32)
+    floor_bottom = np.array((145, 88, 55), dtype=np.float32)
     scene_bottom = scene_y + SCENE_SIZE[1]
     for y in range(BASE_SIZE[1]):
         if y < scene_y:
@@ -661,19 +665,19 @@ def create_christmas_artwork(
 
     # Subtle wall panelling and a ceiling cornice make the upper negative space
     # feel like part of the same living room instead of a black letterbox.
-    portrait_draw.line((0, 54, BASE_SIZE[0], 54), fill=(176, 112, 78), width=5)
-    portrait_draw.line((0, 74, BASE_SIZE[0], 74), fill=(88, 54, 51), width=3)
+    portrait_draw.line((0, 54, BASE_SIZE[0], 54), fill=(224, 153, 101), width=6)
+    portrait_draw.line((0, 74, BASE_SIZE[0], 74), fill=(137, 79, 68), width=4)
     for x in (74, 350, 720, 1006):
-        portrait_draw.line((x, 86, x, scene_y - 22), fill=(119, 72, 65), width=3)
+        portrait_draw.line((x, 86, x, scene_y - 22), fill=(164, 98, 79), width=4)
 
     # Extend floorboard seams beyond the lower edge of the scene.
     for y in (1570, 1675, 1780, 1885):
-        portrait_draw.line((0, y, BASE_SIZE[0], y), fill=(132, 81, 57), width=3)
+        portrait_draw.line((0, y, BASE_SIZE[0], y), fill=(187, 117, 71), width=4)
     for x in (150, 390, 650, 900):
         portrait_draw.line(
             (540, scene_bottom, x, BASE_SIZE[1]),
-            fill=(80, 48, 39),
-            width=3,
+            fill=(107, 64, 45),
+            width=4,
         )
     portrait.paste(image, (0, scene_y))
 
