@@ -40,7 +40,9 @@ def test_indoor_room_has_warm_walls_and_a_wooden_floor():
     floor_pixel = artwork[432 + 1040, 1000]
 
     assert int(wall_pixel[0]) > int(wall_pixel[2])
+    assert int(wall_pixel.mean()) > 75
     assert int(floor_pixel[0]) > int(floor_pixel[2])
+    assert int(floor_pixel.mean()) > 65
 
 
 def test_window_is_framed_by_visible_red_curtains():
@@ -57,9 +59,9 @@ def test_portrait_canvas_extends_the_room_wall_and_floor():
     lower_floor = artwork[1750, 900]
 
     assert int(upper_wall[0]) > int(upper_wall[2])
-    assert int(upper_wall.mean()) > 35
+    assert int(upper_wall.mean()) > 75
     assert int(lower_floor[0]) > int(lower_floor[2])
-    assert int(lower_floor.mean()) > 35
+    assert int(lower_floor.mean()) > 75
 
 
 def test_head_can_be_rendered_as_an_independent_layer():
