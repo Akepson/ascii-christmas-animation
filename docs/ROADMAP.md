@@ -61,6 +61,7 @@ The project is built incrementally. Each phase should be testable before the nex
 - [x] Build the window view with panes, a moonlit snowy sky, distant buildings and warm lit windows
 - [x] Animate denser, brighter snowfall outside the window and add subtle reflections on the glass
 - [x] Establish a warm indoor room with curtains, a timber window frame, radiator, rug and wooden floor
+- [x] Lift wall, floor and distant-city midtones so the full portrait room remains legible after ASCII conversion
 - [ ] Stage the room and Christmas-tree reveal independently from the cat
 - [x] Light the tree star first, then cascade the remaining warm lights downward
 - [x] Add ongoing tree-light twinkle, red ornaments, gift boxes, ornament glints and warm light halos
