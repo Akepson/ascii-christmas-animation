@@ -386,17 +386,17 @@ def _prepare_head_layers(
     base = render_ascii_christmas_artwork(
         size, columns=config.ascii_columns, font_size=config.ascii_font_size,
         color=True, seed=config.seed, eyes_open=False, head_visible=False,
-        tail_visible=False,
+        tail_visible=False, body_visible=False,
     )
     opened = render_ascii_christmas_artwork(
         size, columns=config.ascii_columns, font_size=config.ascii_font_size,
         color=True, seed=config.seed, eyes_open=True, head_visible=True,
-        tail_visible=False, ears_visible=False,
+        tail_visible=False, ears_visible=False, body_visible=False,
     )
     closed = render_ascii_christmas_artwork(
         size, columns=config.ascii_columns, font_size=config.ascii_font_size,
         color=True, seed=config.seed, eyes_open=False, head_visible=True,
-        tail_visible=False, ears_visible=False,
+        tail_visible=False, ears_visible=False, body_visible=False,
     )
     base = ImageOps.fit(base, size, method=Image.Resampling.LANCZOS)
     opened = ImageOps.fit(opened, size, method=Image.Resampling.LANCZOS)
@@ -509,16 +509,82 @@ def _ear_flick_angle(time_seconds: float, ear_index: int) -> float:
         return 0.0
 
     phase = 0.55 if ear_index == 0 else 2.15
-    sway = 0.9 * math.sin((time_seconds - 7.0) * 1.55 + phase)
+    sway = 1.35 * math.sin((time_seconds - 7.0) * 1.55 + phase)
     if ear_index == 0:
-        flicks = ((8.15, 5.5, 0.15), (12.65, -4.8, 0.17), (15.05, 4.2, 0.16))
+        flicks = (
+            (8.15, 7.2, 0.14), (10.45, -5.6, 0.16),
+            (12.65, -6.2, 0.15), (15.05, 5.8, 0.14),
+        )
     else:
-        flicks = ((9.25, -5.2, 0.16), (13.55, 4.6, 0.17), (15.65, -4.0, 0.15))
+        flicks = (
+            (9.25, -6.8, 0.14), (10.55, 6.4, 0.16),
+            (13.55, 6.0, 0.15), (15.65, -5.5, 0.14),
+        )
     twitch = sum(
         amplitude * math.exp(-((time_seconds - center) / spread) ** 2)
         for center, amplitude, spread in flicks
     )
     return wake * (sway + twitch)
+
+
+
+
+def _prepare_ascii_body_sprite(
+    config: AnimationConfig,
+) -> tuple[Image.Image, tuple[int, int], tuple[int, int]]:
+    """Extract the cat's torso, scarf and paws as a transparent ASCII sprite."""
+    width, height = config.canvas_size
+    sx, sy = width / 1080.0, height / 1920.0
+    scene_y = (1920 - 1056) // 2
+
+    rendered = render_ascii_christmas_artwork(
+        config.canvas_size,
+        columns=config.ascii_columns,
+        font_size=config.ascii_font_size,
+        color=True,
+        seed=config.seed,
+        eyes_open=False,
+        head_visible=False,
+        tail_visible=False,
+        ears_visible=False,
+        body_visible=True,
+    )
+    mask = Image.new("L", config.canvas_size, 0)
+    mask_draw = ImageDraw.Draw(mask)
+    # This mask follows the outer torso silhouette while keeping the head and
+    # tail out of the sprite. Its lower edge includes both front paws.
+    mask_draw.ellipse(
+        (
+            round(244 * sx), round((scene_y + 509) * sy),
+            round(716 * sx), round((scene_y + 1060) * sy),
+        ),
+        fill=255,
+    )
+    mask = mask.filter(ImageFilter.GaussianBlur(max(0.5, sx * 0.9)))
+    bbox = mask.getbbox()
+    if bbox is None:
+        raise RuntimeError("The ASCII body mask is empty")
+    sprite = rendered.crop(bbox).convert("RGBA")
+    sprite.putalpha(mask.crop(bbox))
+    pivot = (sprite.width // 2, max(1, round(sprite.height * 0.28)))
+    return sprite, (bbox[0], bbox[1]), pivot
+
+
+def _body_idle_pose(
+    time_seconds: float,
+    size: tuple[int, int],
+) -> tuple[int, int, float]:
+    """Return small shoulder, torso and paw shifts during the cat's idle loop."""
+    width, height = size
+    sx, sy = width / 1080.0, height / 1920.0
+    wake = _smoothstep((time_seconds - 6.8) / 0.7)
+    if wake <= 0.0:
+        return 0, 0, 0.0
+    phase = time_seconds - 7.0
+    dx = round(1.8 * sx * math.sin(phase * 1.05))
+    dy = round(2.8 * sy * math.sin(phase * 1.75))
+    tilt = 0.85 * math.sin(phase * 1.2) * wake
+    return dx, dy, tilt
 
 
 def _compose_animated_cat_head(
@@ -532,6 +598,7 @@ def _compose_animated_cat_head(
         tuple[Image.Image, tuple[int, int], tuple[int, int]],
         tuple[Image.Image, tuple[int, int], tuple[int, int]],
     ],
+    body_sprite: tuple[Image.Image, tuple[int, int], tuple[int, int]],
 ) -> Image.Image:
     """Give the ASCII cat a gentle waking tilt and twitching ASCII ears."""
     width, height = size
@@ -548,9 +615,25 @@ def _compose_animated_cat_head(
         dx = round(scale * wake * 4.0 * math.sin((time_seconds - 7.0) * 1.35))
         dy = round(scale * wake * 2.0 * math.sin((time_seconds - 7.0) * 2.0))
 
+    frame = base.convert("RGBA")
+
+    # The torso and paws idle independently of the face: a tiny shoulder roll
+    # and breathing bob keep the seated pose alive without making it bounce.
+    body_layer, body_position, body_pivot = body_sprite
+    body_dx, body_dy, body_angle = _body_idle_pose(time_seconds, size)
+    animated_body = body_layer.rotate(
+        body_angle,
+        resample=Image.Resampling.BICUBIC,
+        expand=False,
+        center=body_pivot,
+    )
+    frame.alpha_composite(
+        animated_body,
+        (body_position[0] + body_dx, body_position[1] + body_dy),
+    )
+
     sprite = open_sprite if _cat_eyes_open(time_seconds) else closed_sprite
     rotated = sprite.rotate(angle, resample=Image.Resampling.BICUBIC, expand=False)
-    frame = base.convert("RGBA")
     frame.alpha_composite(rotated, (box[0] + dx, box[1] + dy))
 
     # Keep each ear attached to the rotating head, then add its own tiny twitch.
@@ -723,11 +806,15 @@ def _window_snow_overlay(
     draw = ImageDraw.Draw(overlay)
     rng = np.random.default_rng(seed + 811)
     for index in range(220):
-        # Restrict the particles to the exposed glass, inside the curtain and frame edges.
+        # Three depth bands use different speeds, sizes and opacity, all behind glass.
+        depth = index % 3
+        depth_speed = (0.66, 1.0, 1.42)[depth]
+        speed = (12 + index % 17) * depth_speed
         x_base = 145 + ((index * 67) % 375)
-        x_scene = x_base + math.sin(time_seconds * 0.72 + index * 0.31) * 10
+        sway_width = (4.0, 7.0, 11.0)[depth]
+        x_scene = x_base + math.sin(time_seconds * 0.72 + index * 0.31) * sway_width
         y_scene = 82 + (
-            (index * 137 + time_seconds * (19 + index % 17)) % 690
+            (index * 137 + time_seconds * speed) % 690
         )
         # Keep flakes behind the cat silhouette and body rather than over the foreground.
         overlaps_head = x_scene > 245 and 145 < y_scene < 650
@@ -736,17 +823,20 @@ def _window_snow_overlay(
             continue
         x = round(x_scene * sx)
         y = round((scene_y + y_scene) * sy)
-        radius = max(1, round((1 + index % 3) * sx))
-        alpha = 132 + (index * 19) % 118
+        radius_base = (0.8, 1.25, 1.75)[depth] + (index % 2) * 0.35
+        radius = max(1, round(radius_base * sx))
+        alpha_base = (92, 142, 185)[depth]
+        alpha = min(250, alpha_base + (index * 19) % 62)
         draw.ellipse(
             (x - radius, y - radius, x + radius, y + radius),
             fill=(231, 244, 255, alpha),
         )
-        if index % 19 == 0:
+        if index % (31 - depth * 4) == 0:
+            streak = (3, 5, 8)[depth]
             draw.line(
-                (x, y - max(2, round(5 * sy)), x, y + max(2, round(5 * sy))),
+                (x, y - max(2, round(streak * sy)), x, y + max(2, round(streak * sy))),
                 fill=(239, 248, 255, min(255, alpha + 15)),
-                width=max(1, round(1.5 * sx)),
+                width=max(1, round((1 + depth * 0.5) * sx)),
             )
     return overlay
 
@@ -760,20 +850,41 @@ def _tree_twinkle_overlay(
     sx, sy = width / 1080.0, height / 1920.0
     scene_y = (1920 - 1056) // 2
     positions = (
-        (875, 104), (825, 335), (935, 430), (770, 555),
-        (980, 670), (815, 760), (925, 830),
+        (875, 104), (850, 245), (910, 350), (800, 438),
+        (950, 520), (770, 600), (985, 660), (830, 735),
+        (930, 815), (890, 475), (820, 560), (910, 700),
     )
     glow = Image.new("RGBA", size, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(glow)
+    cores = Image.new("RGBA", size, (0, 0, 0, 0))
+    glow_draw, core_draw = ImageDraw.Draw(glow), ImageDraw.Draw(cores)
+    colors = (
+        (255, 226, 164), (255, 187, 98), (250, 95, 92),
+        (255, 214, 137), (255, 130, 105), (247, 205, 115),
+        (255, 228, 166), (255, 173, 94), (248, 105, 96),
+        (255, 219, 144), (255, 184, 116), (255, 231, 176),
+    )
     for index, (x_scene, y_scene) in enumerate(positions):
-        pulse = (math.sin(time_seconds * (2.0 + index * 0.17) + index * 1.4) + 1.0) / 2.0
-        radius = max(2, round((5 + pulse * 8) * sx))
+        pulse = (
+            math.sin(time_seconds * (1.55 + index * 0.19) + index * 1.73) + 1.0
+        ) / 2.0
+        radius = max(2, round((2.5 + pulse * 3.5) * sx))
+        glow_radius = radius * 3
         x, y = round(x_scene * sx), round((scene_y + y_scene) * sy)
-        alpha = int(35 + pulse * 110)
-        draw.ellipse((x - radius * 2, y - radius * 2,
-                      x + radius * 2, y + radius * 2),
-                     fill=(255, 196, 103, alpha))
-    return glow.filter(ImageFilter.GaussianBlur(max(4, round(width * 0.008))))
+        alpha = int(28 + pulse * 82)
+        core_alpha = int(72 + pulse * 160)
+        color = colors[index]
+        glow_draw.ellipse(
+            (x - glow_radius, y - glow_radius, x + glow_radius, y + glow_radius),
+            fill=(*color, alpha),
+        )
+        core_draw.ellipse(
+            (x - radius, y - radius, x + radius, y + radius),
+            fill=(*color, core_alpha),
+        )
+    softened_glow = glow.filter(
+        ImageFilter.GaussianBlur(max(4, round(width * 0.007)))
+    )
+    return Image.alpha_composite(softened_glow, cores)
 
 
 def _tree_cascade_overlay(
@@ -988,7 +1099,14 @@ def _animate_tail_ascii_sprite(
 ) -> Image.Image:
     """Rotate the ASCII tail gently around the point where it joins the body."""
     wake = _smoothstep((time_seconds - 6.8) / 0.6)
-    angle = math.sin((time_seconds - 6.8) * 2.3) * 4.8 * wake
+    phase = time_seconds - 6.8
+    tail_sway = math.sin(phase * 2.05) * 6.0 + math.sin(phase * 3.15) * 1.4
+    tip_flick = (
+        2.4 * math.exp(-((time_seconds - 9.05) / 0.22) ** 2)
+        - 2.8 * math.exp(-((time_seconds - 13.35) / 0.20) ** 2)
+        + 2.2 * math.exp(-((time_seconds - 15.2) / 0.18) ** 2)
+    )
+    angle = (tail_sway + tip_flick) * wake
     animated = sprite.rotate(
         angle,
         resample=Image.Resampling.BICUBIC,
@@ -1167,6 +1285,7 @@ def iter_animation_frames(
     )
     body_base, head_open, head_closed, head_box = _prepare_head_layers(config)
     ear_sprites = _prepare_ascii_ear_sprites(config)
+    body_sprite = _prepare_ascii_body_sprite(config)
     tail_sprite, tail_position, tail_pivot = _prepare_tail_ascii_sprite(
         visual_size,
         columns=config.ascii_columns,
@@ -1190,7 +1309,7 @@ def iter_animation_frames(
 
         cat_scene = _compose_animated_cat_head(
             body_base, head_open, head_closed, head_box, time_seconds,
-            visual_size, ear_sprites,
+            visual_size, ear_sprites, body_sprite,
         )
         scene_progress = _smoothstep((time_seconds - 2.65) / 1.55)
         visual = Image.blend(black_visual, cat_scene, scene_progress)
