@@ -80,6 +80,14 @@ def test_cat_ears_can_be_rendered_as_independent_layers():
     assert with_ears.tobytes() != without_ears.tobytes()
 
 
+def test_body_can_be_rendered_as_an_independent_layer():
+    with_body = create_christmas_artwork((360, 640), body_visible=True)
+    without_body = create_christmas_artwork((360, 640), body_visible=False)
+
+    assert with_body.size == without_body.size
+    assert with_body.tobytes() != without_body.tobytes()
+
+
 def test_tail_can_be_rendered_as_an_independent_layer():
     with_tail = create_christmas_artwork((360, 640), tail_visible=True)
     without_tail = create_christmas_artwork((360, 640), tail_visible=False)
