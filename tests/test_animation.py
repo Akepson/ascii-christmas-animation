@@ -10,6 +10,8 @@ from ascii_christmas.animation import (
     AnimationConfig,
     GREETING_TEXT,
     GREETING_HEART_LAYOUT,
+    _ear_flick_angle,
+    _prepare_ascii_ear_sprites,
     _fit_greeting_font,
     _body_breath_overlay,
     _colourful_light_string_overlay,
@@ -81,6 +83,36 @@ def test_greeting_has_seven_staggered_hearts_around_the_cat():
     assert len(set(stagger_delays)) == 7
     assert min(stagger_delays) == 0.0
     assert max(stagger_delays) >= 1.0
+
+
+def test_ascii_ears_are_separate_antialiased_sprites_and_twitch_independently():
+    config = AnimationConfig(
+        canvas_size=(360, 640),
+        fps=10,
+        duration_seconds=2,
+        particle_count=20,
+        ascii_columns=90,
+        ascii_font_size=8,
+        reveal_seconds=0.5,
+        greeting_start_seconds=0.5,
+        fade_start_seconds=1.5,
+    )
+    ears = _prepare_ascii_ear_sprites(config)
+
+    assert len(ears) == 2
+    for sprite, position, pivot in ears:
+        alpha = np.asarray(sprite.getchannel("A"))
+        assert sprite.mode == "RGBA"
+        assert alpha.max() > 0
+        assert np.count_nonzero(alpha) > 40
+        assert len(np.unique(alpha)) > 4
+        assert 0 <= pivot[0] < sprite.width
+        assert 0 <= pivot[1] < sprite.height
+
+    assert _ear_flick_angle(5.0, 0) == 0.0
+    assert _ear_flick_angle(8.15, 0) > 3.0
+    assert _ear_flick_angle(9.25, 1) < -3.0
+    assert _ear_flick_angle(9.25, 0) != _ear_flick_angle(9.25, 1)
 
 
 def test_window_snow_is_bright_and_dense_enough_to_read():
