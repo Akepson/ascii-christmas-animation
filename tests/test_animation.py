@@ -11,7 +11,10 @@ from ascii_christmas.animation import (
     GREETING_TEXT,
     GREETING_HEART_LAYOUT,
     _ear_flick_angle,
+    _prepare_ascii_body_sprite,
+    _body_idle_pose,
     _prepare_ascii_ear_sprites,
+    _tree_twinkle_overlay,
     _fit_greeting_font,
     _body_breath_overlay,
     _colourful_light_string_overlay,
@@ -115,8 +118,43 @@ def test_ascii_ears_are_separate_antialiased_sprites_and_twitch_independently():
     assert _ear_flick_angle(9.25, 0) != _ear_flick_angle(9.25, 1)
 
 
-def test_window_snow_is_bright_and_dense_enough_to_read():
-    snow = _window_snow_overlay((360, 640), time_seconds=5.0, seed=13)
+def test_body_is_a_separate_ascii_layer_with_a_gentle_idle_pose():
+    config = AnimationConfig(
+        canvas_size=(360, 640),
+        fps=10,
+        duration_seconds=2,
+        particle_count=20,
+        ascii_columns=90,
+        ascii_font_size=8,
+        reveal_seconds=0.5,
+        greeting_start_seconds=0.5,
+        fade_start_seconds=1.5,
+    )
+    sprite, position, pivot = _prepare_ascii_body_sprite(config)
+    alpha = np.asarray(sprite.getchannel("A"))
+
+    assert sprite.mode == "RGBA"
+    assert alpha.max() > 0
+    assert np.count_nonzero(alpha) > 400
+    assert len(np.unique(alpha)) > 5
+    assert 0 <= pivot[0] < sprite.width
+    assert 0 <= pivot[1] < sprite.height
+    assert _body_idle_pose(5.0, config.canvas_size) == (0, 0, 0.0)
+    assert _body_idle_pose(8.0, config.canvas_size) != _body_idle_pose(
+        8.5, config.canvas_size
+    )
+
+
+def test_tree_twinkles_have_independent_bulbs_and_colours():
+    first = _tree_twinkle_overlay((360, 640), time_seconds=8.0)
+    second = _tree_twinkle_overlay((360, 640), time_seconds=8.5)
+    alpha = np.asarray(first.getchannel("A"))
+
+    assert np.count_nonzero(alpha) > 10
+    assert first.tobytes() != second.tobytes()
+
+
+def test_window_snow_is_bright_and_dense_enough_to_read():\n    snow = _window_snow_overlay((360, 640), time_seconds=5.0, seed=13)
     alpha = np.asarray(snow.getchannel("A"))
 
     assert int(alpha.max()) > 225
