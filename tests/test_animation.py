@@ -154,7 +154,8 @@ def test_tree_twinkles_have_independent_bulbs_and_colours():
     assert first.tobytes() != second.tobytes()
 
 
-def test_window_snow_is_bright_and_dense_enough_to_read():\n    snow = _window_snow_overlay((360, 640), time_seconds=5.0, seed=13)
+def test_window_snow_is_bright_and_dense_enough_to_read():
+    snow = _window_snow_overlay((360, 640), time_seconds=5.0, seed=13)
     alpha = np.asarray(snow.getchannel("A"))
 
     assert int(alpha.max()) > 225
