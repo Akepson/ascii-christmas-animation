@@ -494,6 +494,7 @@ def _draw_cat(
     head_visible: bool = True,
     tail_visible: bool = True,
     ears_visible: bool = True,
+    body_visible: bool = True,
 ) -> None:
     fur = (190, 198, 207)
     fur_light = (224, 228, 233)
@@ -516,13 +517,14 @@ def _draw_cat(
             joint="curve",
         )
 
-    # Body and paws.
-    draw.ellipse((250, 525, 710, 1055), fill=fur_shadow)
-    draw.ellipse((267, 515, 695, 1046), fill=fur, outline=(109, 124, 140), width=7)
-    draw.ellipse((302, 820, 455, 1032), fill=fur_light, outline=(151, 162, 174), width=4)
-    draw.ellipse((490, 820, 650, 1032), fill=fur_light, outline=(151, 162, 174), width=4)
-    draw.ellipse((300, 970, 466, 1047), fill=(231, 234, 237))
-    draw.ellipse((487, 970, 655, 1047), fill=(231, 234, 237))
+    # Torso, front legs and paws can be rendered as one independently moving layer.
+    if body_visible:
+        draw.ellipse((250, 525, 710, 1055), fill=fur_shadow)
+        draw.ellipse((267, 515, 695, 1046), fill=fur, outline=(109, 124, 140), width=7)
+        draw.ellipse((302, 820, 455, 1032), fill=fur_light, outline=(151, 162, 174), width=4)
+        draw.ellipse((490, 820, 650, 1032), fill=fur_light, outline=(151, 162, 174), width=4)
+        draw.ellipse((300, 970, 466, 1047), fill=(231, 234, 237))
+        draw.ellipse((487, 970, 655, 1047), fill=(231, 234, 237))
 
     if head_visible:
         # Ears can be omitted from this layer and animated as separate ASCII sprites.
@@ -570,18 +572,19 @@ def _draw_cat(
                     width=3,
                 )
 
-    # Red scarf and bow at the neck.
-    draw.polygon([(287, 657), (642, 657), (610, 727), (323, 727)], fill=(173, 43, 58))
-    draw.polygon([(574, 691), (652, 708), (629, 850), (570, 808)], fill=(196, 49, 61))
-    draw.polygon([(450, 662), (394, 615), (390, 687), (454, 709)], fill=(208, 54, 68))
-    draw.polygon([(470, 662), (529, 615), (532, 688), (467, 709)], fill=(208, 54, 68))
-    draw.ellipse((442, 643, 483, 689), fill=(241, 111, 119), outline=(255, 195, 177), width=3)
-    draw.ellipse((454, 654, 473, 676), fill=(255, 207, 151))
+    if body_visible:
+        # Red scarf and bow at the neck.
+        draw.polygon([(287, 657), (642, 657), (610, 727), (323, 727)], fill=(173, 43, 58))
+        draw.polygon([(574, 691), (652, 708), (629, 850), (570, 808)], fill=(196, 49, 61))
+        draw.polygon([(450, 662), (394, 615), (390, 687), (454, 709)], fill=(208, 54, 68))
+        draw.polygon([(470, 662), (529, 615), (532, 688), (467, 709)], fill=(208, 54, 68))
+        draw.ellipse((442, 643, 483, 689), fill=(241, 111, 119), outline=(255, 195, 177), width=3)
+        draw.ellipse((454, 654, 473, 676), fill=(255, 207, 151))
 
-    # Chest patch and subtle fur tufts.
-    draw.ellipse((370, 735, 570, 967), fill=(220, 225, 231))
-    for x, y in ((335, 580), (365, 595), (580, 585), (605, 565)):
-        draw.line((x - 12, y, x + 12, y + 13), fill=(148, 160, 173), width=4)
+        # Chest patch and subtle fur tufts.
+        draw.ellipse((370, 735, 570, 967), fill=(220, 225, 231))
+        for x, y in ((335, 580), (365, 595), (580, 585), (605, 565)):
+            draw.line((x - 12, y, x + 12, y + 13), fill=(148, 160, 173), width=4)
 
 
 def create_christmas_artwork(
@@ -592,6 +595,7 @@ def create_christmas_artwork(
     head_visible: bool = True,
     tail_visible: bool = True,
     ears_visible: bool = True,
+    body_visible: bool = True,
 ) -> Image.Image:
     """Create the original cat-and-tree illustration as an RGB image."""
     if len(size) != 2 or size[0] <= 0 or size[1] <= 0:
@@ -622,6 +626,7 @@ def create_christmas_artwork(
         head_visible=head_visible,
         tail_visible=tail_visible,
         ears_visible=ears_visible,
+        body_visible=body_visible,
     )
 
     # A few festive light points in the foreground.
@@ -713,6 +718,7 @@ def render_ascii_christmas_artwork(
     head_visible: bool = True,
     tail_visible: bool = True,
     ears_visible: bool = True,
+    body_visible: bool = True,
 ) -> Image.Image:
     """Generate the illustration and convert it into ASCII glyph artwork."""
     if columns < 1:
@@ -724,6 +730,7 @@ def render_ascii_christmas_artwork(
         head_visible=head_visible,
         tail_visible=tail_visible,
         ears_visible=ears_visible,
+        body_visible=body_visible,
     )
     return render_ascii_image(
         illustration,
