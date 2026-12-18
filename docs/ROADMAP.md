@@ -48,6 +48,7 @@ The project is built incrementally. Each phase should be testable before the nex
 ## Phase 6 — Initial visual polish
 
 - [x] Increase greeting size and support a scalable cross-platform font fallback
+- [x] Soften CRT scanlines and vignette to preserve room midtones and ASCII readability
 - [x] Personalize the greeting as “Merry Christmas my Doudounee”
 - [x] Improve tree brightness, ornament colours and glow
 - [ ] Compare timing, framing and effects against the reference video in detail
@@ -68,6 +69,7 @@ The project is built incrementally. Each phase should be testable before the nex
 - [x] Animate the cat waking up with sleepy/closed eyes, head tilt, eyes opening and natural blinks
 - [x] Add a waking head tilt and a tapered ASCII-glyph tail that stays attached to the body while swaying
 - [x] Add a subtle chest-breathing pulse\n- [x] Render the tail with the same ASCII character grid and font as the cat body
+- [x] Animate the left and right ears as independent ASCII sprites with soft sway and alert flicks
 - [ ] Add a more visible full-body bob/idle movement
 - [x] Add the small “mew” moment / mouth expression from the reference
 - [x] Animate the string of colourful lights near the cat’s paws/body
