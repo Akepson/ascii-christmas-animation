@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Iterator
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 from ascii_christmas.artwork import (
     create_christmas_artwork,
@@ -391,12 +391,12 @@ def _prepare_head_layers(
     opened = render_ascii_christmas_artwork(
         size, columns=config.ascii_columns, font_size=config.ascii_font_size,
         color=True, seed=config.seed, eyes_open=True, head_visible=True,
-        tail_visible=False,
+        tail_visible=False, ears_visible=False,
     )
     closed = render_ascii_christmas_artwork(
         size, columns=config.ascii_columns, font_size=config.ascii_font_size,
         color=True, seed=config.seed, eyes_open=False, head_visible=True,
-        tail_visible=False,
+        tail_visible=False, ears_visible=False,
     )
     base = ImageOps.fit(base, size, method=Image.Resampling.LANCZOS)
     opened = ImageOps.fit(opened, size, method=Image.Resampling.LANCZOS)
@@ -430,6 +430,101 @@ def _prepare_head_layers(
     return base, open_sprite, closed_sprite, box
 
 
+
+
+def _prepare_ascii_ear_sprites(
+    config: AnimationConfig,
+) -> tuple[
+    tuple[Image.Image, tuple[int, int], tuple[int, int]],
+    tuple[Image.Image, tuple[int, int], tuple[int, int]],
+]:
+    """Prepare separate left/right ASCII ear sprites with a small hidden overlap."""
+    width, height = config.canvas_size
+    sx, sy = width / 1080.0, height / 1920.0
+    scene_y = (1920 - 1056) // 2
+
+    def point(x: float, y: float) -> tuple[int, int]:
+        return round(x * sx), round((scene_y + y) * sy)
+
+    # Inset the head cutout slightly to leave a narrow overlap at the ear roots.
+    face_cutout = Image.new("L", config.canvas_size, 0)
+    ImageDraw.Draw(face_cutout).ellipse(
+        (
+            round(267 * sx), round((scene_y + 242) * sy),
+            round(663 * sx), round((scene_y + 638) * sy),
+        ),
+        fill=255,
+    )
+
+    specs = (
+        (
+            ((275, 360), (305, 155), (444, 315)),
+            ((300, 330), (319, 202), (411, 320)),
+            (384, 260),
+        ),
+        (
+            ((490, 315), (635, 145), (660, 376)),
+            ((536, 316), (627, 198), (638, 340)),
+            (548, 260),
+        ),
+    )
+    prepared = []
+    for outer_points, inner_points, root in specs:
+        outer_mask = Image.new("L", config.canvas_size, 0)
+        ImageDraw.Draw(outer_mask).polygon([point(x, y) for x, y in outer_points], fill=255)
+        outer_mask = ImageChops.subtract(outer_mask, face_cutout)
+
+        inner_mask = Image.new("L", config.canvas_size, 0)
+        ImageDraw.Draw(inner_mask).polygon([point(x, y) for x, y in inner_points], fill=255)
+        inner_mask = ImageChops.subtract(inner_mask, face_cutout)
+
+        outer = _render_ascii_mask(
+            outer_mask, color=(190, 198, 207),
+            columns=config.ascii_columns, font_size=config.ascii_font_size,
+        )
+        inner = _render_ascii_mask(
+            inner_mask, color=(225, 145, 157),
+            columns=config.ascii_columns, font_size=config.ascii_font_size,
+        )
+        ear = Image.alpha_composite(outer, inner)
+        bbox = ear.getchannel("A").getbbox()
+        if bbox is None:
+            raise RuntimeError("The ASCII ear renderer produced an empty sprite")
+
+        root_canvas = point(*root)
+        padding = max(3, round(34 * sx))
+        left = max(0, min(bbox[0] - padding, root_canvas[0] - padding))
+        top = max(0, min(bbox[1] - padding, root_canvas[1] - padding))
+        right = min(width, max(bbox[2] + padding, root_canvas[0] + padding))
+        bottom = min(height, max(bbox[3] + padding, root_canvas[1] + padding))
+        sprite = ear.crop((left, top, right, bottom))
+        pivot = (root_canvas[0] - left, root_canvas[1] - top)
+        prepared.append((sprite, (left, top), pivot))
+
+    return prepared[0], prepared[1]
+
+
+def _ear_flick_angle(time_seconds: float, ear_index: int) -> float:
+    """Return a gentle ear sway plus occasional independent alert flicks."""
+    if ear_index not in (0, 1):
+        raise ValueError("ear_index must be 0 (left) or 1 (right)")
+    wake = _smoothstep((time_seconds - 6.8) / 0.75)
+    if wake <= 0.0:
+        return 0.0
+
+    phase = 0.55 if ear_index == 0 else 2.15
+    sway = 0.9 * math.sin((time_seconds - 7.0) * 1.55 + phase)
+    if ear_index == 0:
+        flicks = ((8.15, 5.5, 0.15), (12.65, -4.8, 0.17), (15.05, 4.2, 0.16))
+    else:
+        flicks = ((9.25, -5.2, 0.16), (13.55, 4.6, 0.17), (15.65, -4.0, 0.15))
+    twitch = sum(
+        amplitude * math.exp(-((time_seconds - center) / spread) ** 2)
+        for center, amplitude, spread in flicks
+    )
+    return wake * (sway + twitch)
+
+
 def _compose_animated_cat_head(
     base: Image.Image,
     open_sprite: Image.Image,
@@ -437,8 +532,12 @@ def _compose_animated_cat_head(
     box: tuple[int, int, int, int],
     time_seconds: float,
     size: tuple[int, int],
+    ear_sprites: tuple[
+        tuple[Image.Image, tuple[int, int], tuple[int, int]],
+        tuple[Image.Image, tuple[int, int], tuple[int, int]],
+    ],
 ) -> Image.Image:
-    """Give the ASCII cat a gentle waking tilt and small head movement."""
+    """Give the ASCII cat a gentle waking tilt and twitching ASCII ears."""
     width, height = size
     scale = width / 1080.0
     if time_seconds < 6.8:
@@ -457,6 +556,28 @@ def _compose_animated_cat_head(
     rotated = sprite.rotate(angle, resample=Image.Resampling.BICUBIC, expand=False)
     frame = base.convert("RGBA")
     frame.alpha_composite(rotated, (box[0] + dx, box[1] + dy))
+
+    # Keep each ear attached to the rotating head, then add its own tiny twitch.
+    head_center = ((box[0] + box[2]) / 2.0, (box[1] + box[3]) / 2.0)
+    cos_angle = math.cos(math.radians(angle))
+    sin_angle = math.sin(math.radians(angle))
+    for ear_index, (ear_sprite, ear_position, ear_pivot) in enumerate(ear_sprites):
+        root_x = ear_position[0] + ear_pivot[0]
+        root_y = ear_position[1] + ear_pivot[1]
+        offset_x = root_x - head_center[0]
+        offset_y = root_y - head_center[1]
+        attached_x = head_center[0] + cos_angle * offset_x + sin_angle * offset_y + dx
+        attached_y = head_center[1] - sin_angle * offset_x + cos_angle * offset_y + dy
+        ear_angle = angle + _ear_flick_angle(time_seconds, ear_index)
+        animated_ear = ear_sprite.rotate(
+            ear_angle, resample=Image.Resampling.BICUBIC,
+            expand=False, center=ear_pivot,
+        )
+        ear_origin = (
+            round(attached_x - ear_pivot[0]),
+            round(attached_y - ear_pivot[1]),
+        )
+        frame.alpha_composite(animated_ear, ear_origin)
 
     # A tiny open-mouth "mew" expression while the cat tilts its head.
     mew_envelope = _smoothstep((time_seconds - 9.35) / 0.12) * (
@@ -1049,6 +1170,7 @@ def iter_animation_frames(
         ),
     )
     body_base, head_open, head_closed, head_box = _prepare_head_layers(config)
+    ear_sprites = _prepare_ascii_ear_sprites(config)
     tail_sprite, tail_position, tail_pivot = _prepare_tail_ascii_sprite(
         visual_size,
         columns=config.ascii_columns,
@@ -1071,7 +1193,8 @@ def iter_animation_frames(
             particle_state = step_particles(particle_state, delta_time)
 
         cat_scene = _compose_animated_cat_head(
-            body_base, head_open, head_closed, head_box, time_seconds, visual_size
+            body_base, head_open, head_closed, head_box, time_seconds,
+            visual_size, ear_sprites,
         )
         scene_progress = _smoothstep((time_seconds - 2.65) / 1.55)
         visual = Image.blend(black_visual, cat_scene, scene_progress)
