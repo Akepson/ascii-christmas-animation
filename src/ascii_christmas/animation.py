@@ -412,10 +412,6 @@ def _prepare_head_layers(
     def point(x: float, y: float) -> tuple[int, int]:
         return round(x * sx), round((scene_y + y) * sy)
 
-    mask_draw.polygon([point(x, y) for x, y in ((275, 360), (305, 155), (444, 315))],
-                      fill=255)
-    mask_draw.polygon([point(x, y) for x, y in ((490, 315), (635, 145), (660, 376))],
-                      fill=255)
     ellipse = (
         round(255 * sx), round((scene_y + 230) * sy),
         round(675 * sx), round((scene_y + 650) * sy),
