@@ -70,6 +70,8 @@ The project is built incrementally. Each phase should be testable before the nex
 - [x] Add a waking head tilt and a tapered ASCII-glyph tail that stays attached to the body while swaying
 - [x] Add a subtle chest-breathing pulse\n- [x] Render the tail with the same ASCII character grid and font as the cat body
 - [x] Animate the left and right ears as independent ASCII sprites with soft sway and alert flicks
+- [x] Separate the ASCII torso and paws into a gently bobbing idle layer
+- [x] Add a three-depth snowfall field and independently pulsing tree-light cores
 - [ ] Add a more visible full-body bob/idle movement
 - [x] Add the small “mew” moment / mouth expression from the reference
 - [x] Animate the string of colourful lights near the cat’s paws/body
