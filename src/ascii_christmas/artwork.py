@@ -493,6 +493,7 @@ def _draw_cat(
     eyes_open: bool = True,
     head_visible: bool = True,
     tail_visible: bool = True,
+    ears_visible: bool = True,
 ) -> None:
     fur = (190, 198, 207)
     fur_light = (224, 228, 233)
@@ -524,11 +525,12 @@ def _draw_cat(
     draw.ellipse((487, 970, 655, 1047), fill=(231, 234, 237))
 
     if head_visible:
-        # Head, ears and inner-ear markings.
-        draw.polygon([(275, 360), (305, 155), (444, 315)], fill=fur_shadow)
-        draw.polygon([(490, 315), (635, 145), (660, 376)], fill=fur_shadow)
-        draw.polygon([(300, 330), (319, 202), (411, 320)], fill=inner_ear)
-        draw.polygon([(536, 316), (627, 198), (638, 340)], fill=inner_ear)
+        # Ears can be omitted from this layer and animated as separate ASCII sprites.
+        if ears_visible:
+            draw.polygon([(275, 360), (305, 155), (444, 315)], fill=fur_shadow)
+            draw.polygon([(490, 315), (635, 145), (660, 376)], fill=fur_shadow)
+            draw.polygon([(300, 330), (319, 202), (411, 320)], fill=inner_ear)
+            draw.polygon([(536, 316), (627, 198), (638, 340)], fill=inner_ear)
         draw.ellipse((255, 230, 675, 650), fill=fur, outline=(105, 121, 139), width=8)
         draw.ellipse((278, 248, 648, 625), fill=fur_light)
 
@@ -589,6 +591,7 @@ def create_christmas_artwork(
     eyes_open: bool = True,
     head_visible: bool = True,
     tail_visible: bool = True,
+    ears_visible: bool = True,
 ) -> Image.Image:
     """Create the original cat-and-tree illustration as an RGB image."""
     if len(size) != 2 or size[0] <= 0 or size[1] <= 0:
@@ -618,6 +621,7 @@ def create_christmas_artwork(
         eyes_open=eyes_open,
         head_visible=head_visible,
         tail_visible=tail_visible,
+        ears_visible=ears_visible,
     )
 
     # A few festive light points in the foreground.
@@ -708,6 +712,7 @@ def render_ascii_christmas_artwork(
     eyes_open: bool = True,
     head_visible: bool = True,
     tail_visible: bool = True,
+    ears_visible: bool = True,
 ) -> Image.Image:
     """Generate the illustration and convert it into ASCII glyph artwork."""
     if columns < 1:
@@ -718,6 +723,7 @@ def render_ascii_christmas_artwork(
         eyes_open=eyes_open,
         head_visible=head_visible,
         tail_visible=tail_visible,
+        ears_visible=ears_visible,
     )
     return render_ascii_image(
         illustration,
