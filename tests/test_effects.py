@@ -8,8 +8,8 @@ from ascii_christmas.effects import CRTConfig, CRTProcessor
 def test_default_crt_effects_are_gentle():
     config = CRTConfig()
 
-    assert config.scanline_strength == 0.06
-    assert config.vignette_strength == 0.08
+    assert config.scanline_strength == 0.035
+    assert config.vignette_strength == 0.05
 
 
 def test_crt_processor_preserves_frame_size_and_is_deterministic():
