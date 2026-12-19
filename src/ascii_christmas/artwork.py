@@ -559,10 +559,12 @@ def _draw_cat(
     if body_visible:
         draw.ellipse((250, 525, 710, 1055), fill=fur_shadow)
         draw.ellipse((267, 515, 695, 1046), fill=fur, outline=(109, 124, 140), width=7)
-        draw.ellipse((302, 820, 455, 1032), fill=fur_light, outline=(151, 162, 174), width=4)
-        draw.ellipse((490, 820, 650, 1032), fill=fur_light, outline=(151, 162, 174), width=4)
-        draw.ellipse((300, 970, 466, 1047), fill=(231, 234, 237))
-        draw.ellipse((487, 970, 655, 1047), fill=(231, 234, 237))
+        draw.ellipse((302, 820, 455, 1032), fill=(232, 234, 237), outline=(151, 162, 174), width=4)
+        draw.ellipse((490, 820, 650, 1032), fill=(232, 234, 237), outline=(151, 162, 174), width=4)
+        draw.ellipse((300, 970, 466, 1047), fill=(241, 242, 240))
+        draw.ellipse((487, 970, 655, 1047), fill=(241, 242, 240))
+        for x in (350, 380, 410, 535, 565, 595):
+            draw.arc((x - 10, 836, x + 12, 880), 200, 320, fill=(171, 183, 190), width=2)
 
     if head_visible:
         # Ears can be omitted from this layer and animated as separate ASCII sprites.
@@ -577,37 +579,51 @@ def _draw_cat(
         # Soft forehead and cheek markings.
         for x in (385, 455, 525):
             draw.arc((x - 26, 270, x + 24, 390), 195, 335, fill=fur_shadow, width=7)
-        draw.ellipse((295, 474, 390, 548), fill=(231, 163, 169))
-        draw.ellipse((540, 474, 635, 548), fill=(231, 163, 169))
+        draw.ellipse((308, 481, 378, 532), fill=(222, 164, 169))
+        draw.ellipse((550, 481, 620, 532), fill=(222, 164, 169))
 
-        # Large green eyes, dark pupils and catchlights.
+        # Smaller almond-shaped green eyes with a clear upper lid and vertical pupil.
         if eyes_open:
-            eye_white = (228, 237, 224)
-            iris = (72, 155, 108)
+            eye_white = (232, 238, 230)
+            iris = (76, 151, 105)
             for cx in (388, 540):
-                draw.ellipse((cx - 48, 393, cx + 48, 506), fill=eye_white, outline=(82, 99, 108), width=4)
-                draw.ellipse((cx - 35, 407, cx + 35, 493), fill=iris, outline=(27, 76, 62), width=3)
-                draw.ellipse((cx - 17, 414, cx + 18, 491), fill=dark)
-                draw.ellipse((cx - 20, 417, cx - 4, 436), fill=(255, 255, 255))
-                draw.ellipse((cx + 11, 454, cx + 21, 465), fill=(218, 238, 225))
-                draw.arc((cx - 49, 390, cx + 49, 509), 190, 350, fill=(72, 84, 94), width=5)
+                eye_shape = (
+                    (cx - 42, 451), (cx - 29, 414), (cx, 402),
+                    (cx + 29, 414), (cx + 42, 451),
+                    (cx + 27, 483), (cx, 493), (cx - 27, 483),
+                )
+                draw.polygon(eye_shape, fill=eye_white, outline=(72, 88, 85))
+                draw.ellipse((cx - 27, 412, cx + 27, 484), fill=iris,
+                             outline=(35, 86, 62), width=3)
+                draw.ellipse((cx - 10, 414, cx + 10, 486), fill=dark)
+                draw.ellipse((cx - 16, 420, cx - 6, 432), fill=(255, 255, 255))
+                draw.ellipse((cx + 8, 456, cx + 15, 464), fill=(224, 240, 225))
+                draw.line((cx - 40, 448, cx - 28, 419, cx, 409,
+                           cx + 28, 419, cx + 40, 448),
+                          fill=(61, 75, 75), width=5)
         else:
             for cx in (388, 540):
-                draw.arc((cx - 49, 425, cx + 49, 493), 190, 350, fill=dark, width=8)
-                draw.line((cx - 35, 464, cx + 35, 464), fill=fur_shadow, width=5)
+                draw.arc((cx - 41, 427, cx + 41, 493), 190, 350, fill=dark, width=7)
+                draw.line((cx - 29, 463, cx + 29, 463), fill=fur_shadow, width=4)
 
-        # Nose, mouth and whiskers.
-        draw.polygon([(451, 535), (477, 535), (464, 554)], fill=(210, 111, 130))
+        # Soft muzzle pads, a small pink nose and delicate whisker follicles.
+        draw.ellipse((418, 520, 465, 567), fill=(235, 235, 229))
+        draw.ellipse((463, 520, 510, 567), fill=(235, 235, 229))
+        draw.ellipse((426, 530, 450, 551), fill=(245, 241, 234))
+        draw.ellipse((477, 530, 501, 551), fill=(245, 241, 234))
+        draw.polygon([(451, 532), (477, 532), (464, 549)], fill=(211, 121, 139))
+        for x, y in ((421, 540), (433, 552), (495, 540), (507, 552)):
+            draw.ellipse((x - 2, y - 2, x + 2, y + 2), fill=(100, 111, 119))
         draw.line((464, 553, 464, 579), fill=(89, 85, 91), width=5)
         draw.arc((430, 559, 466, 594), 0, 110, fill=(89, 85, 91), width=4)
         draw.arc((463, 559, 500, 594), 70, 180, fill=(89, 85, 91), width=4)
         for side in (-1, 1):
-            origin_x = 430 if side < 0 else 500
-            for offset in (-17, 8, 31):
+            origin_x = 432 if side < 0 else 496
+            for offset in (-12, 9, 28):
                 draw.line(
-                    (origin_x, 554 + offset, origin_x + side * 115, 540 + offset * 2),
-                    fill=(110, 125, 137),
-                    width=3,
+                    (origin_x, 551 + offset, origin_x + side * 108, 535 + offset * 2),
+                    fill=(126, 139, 148),
+                    width=2,
                 )
 
     if body_visible:
