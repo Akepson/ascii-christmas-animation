@@ -14,7 +14,7 @@ The repository includes:
 - Open and closed eye states for the cat.
 - A reference-inspired timeline with a traced light-spark intro, falling window snow, twinkling tree lights, a separately animated waking cat, floating hearts, progressive greeting and final fade.
 - Configurable CRT post-processing with scanlines, subtle frame-seeded noise and vignette.
-- Streaming H.264 MP4 export.
+- Streaming H.264 MP4 export, with optional user-supplied music or sound effects muxed as AAC without re-encoding the video.
 
 ## Project targets
 
@@ -78,7 +78,20 @@ ascii-christmas-render \
   --duration 18
 ~~~
 
-The default quality is set to 6/10 for a smaller H.264 file with a good visual balance; raise it toward 10 for maximum quality or lower it for a smaller file. Use `--no-crt` to disable scanlines, noise and vignette. The renderer streams one frame at a time into FFmpeg rather than retaining the whole animation in memory.
+The default quality is set to 6/10 for a smaller H.264 file with a good visual balance; raise it toward 10 for maximum quality or lower it for a smaller file. Use `--no-crt` to disable scanlines, noise and vignette. The renderer streams one frame at a time into FFmpeg rather than retaining the whole animation in memory. To add a local audio file, use `--audio`; optional `--audio-volume`, `--audio-fade-in` and `--audio-fade-out` controls are also available. Audio assets are supplied locally and are not stored in the public repository.
+
+~~~bash
+ascii-christmas-render \\
+  --output output/christmas-animation-with-music.mp4 \\
+  --width 1080 \\
+  --height 1920 \\
+  --fps 60 \\
+  --duration 18 \\
+  --audio path/to/your-music.m4a \\
+  --audio-volume 1.0
+~~~
+
+The audio is trimmed to the requested animation duration, encoded as AAC, and muxed without re-encoding the H.264 video stream.
 
 ## Generate frames programmatically
 
@@ -112,8 +125,8 @@ src/ascii_christmas/
   artwork.py         Full-height cat and Christmas-tree illustration
   animation.py       Full-screen deterministic animation timeline
   effects.py         CRT post-processing
-  video.py           Streaming H.264 MP4 exporter
-  video_cli.py       Complete animation rendering command
+  video.py           Streaming H.264 MP4 exporter and optional AAC audio muxer
+  video_cli.py       Complete animation rendering command with optional music
   cli.py             ASCII image preview command
   __main__.py        python -m entry point
 
