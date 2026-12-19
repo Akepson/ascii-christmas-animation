@@ -555,16 +555,61 @@ def _draw_cat(
             joint="curve",
         )
 
-    # Torso, front legs and paws can be rendered as one independently moving layer.
+    # A softly tapered seated torso with narrower forelegs and distinct paws.
     if body_visible:
-        draw.ellipse((250, 525, 710, 1055), fill=fur_shadow)
-        draw.ellipse((267, 515, 695, 1046), fill=fur, outline=(109, 124, 140), width=7)
-        draw.ellipse((302, 820, 455, 1032), fill=(232, 234, 237), outline=(151, 162, 174), width=4)
-        draw.ellipse((490, 820, 650, 1032), fill=(232, 234, 237), outline=(151, 162, 174), width=4)
-        draw.ellipse((300, 970, 466, 1047), fill=(241, 242, 240))
-        draw.ellipse((487, 970, 655, 1047), fill=(241, 242, 240))
-        for x in (350, 380, 410, 535, 565, 595):
-            draw.arc((x - 10, 836, x + 12, 880), 200, 320, fill=(171, 183, 190), width=2)
+        draw.ellipse((246, 521, 714, 1057), fill=fur_shadow)
+        draw.ellipse((263, 514, 697, 1048), fill=fur, outline=(109, 124, 140), width=7)
+        draw.ellipse((284, 560, 676, 1000), fill=(177, 188, 199))
+
+        # Forelegs taper toward the wrists instead of reading as two large tubes.
+        draw.polygon(
+            ((326, 780), (345, 760), (411, 760), (432, 790),
+             (426, 965), (410, 993), (340, 993), (324, 966)),
+            fill=(222, 227, 232),
+            outline=(151, 162, 174),
+        )
+        draw.polygon(
+            ((518, 760), (584, 760), (606, 780), (608, 966),
+             (592, 993), (522, 993), (506, 965)),
+            fill=(222, 227, 232),
+            outline=(151, 162, 174),
+        )
+
+        # Separate, softer paws with visible toe grooves.
+        draw.ellipse((310, 950, 444, 1048), fill=(241, 242, 240),
+                     outline=(171, 181, 190), width=3)
+        draw.ellipse((500, 950, 634, 1048), fill=(241, 242, 240),
+                     outline=(171, 181, 190), width=3)
+        for x in (344, 375, 406, 534, 565, 596):
+            draw.arc((x - 10, 972, x + 11, 1010), 205, 325,
+                     fill=(148, 160, 171), width=3)
+
+        # Irregular short fur strokes give the ASCII conversion more grey values.
+        fur_strokes = (
+            ((283, 627, 323, 663), 160),
+            ((274, 690, 317, 723), 150),
+            ((277, 756, 316, 781), 168),
+            ((300, 857, 327, 883), 174),
+            ((310, 900, 337, 924), 157),
+            ((632, 625, 674, 660), 160),
+            ((647, 690, 687, 721), 150),
+            ((642, 752, 682, 780), 168),
+            ((611, 856, 639, 882), 174),
+            ((604, 902, 632, 926), 157),
+        )
+        for (x1, y1, x2, y2), shade in fur_strokes:
+            draw.arc((x1, y1, x2, y2), 205, 330, fill=(shade, shade + 6, shade + 12), width=3)
+
+        # Fine shoulder and chest shading, kept deliberately sparse for ASCII clarity.
+        for points in (
+            ((348, 610), (371, 633), (378, 661)),
+            ((392, 595), (414, 621), (420, 646)),
+            ((548, 596), (526, 621), (520, 646)),
+            ((588, 612), (564, 635), (557, 660)),
+            ((365, 724), (390, 742), (398, 766)),
+            ((565, 724), (542, 742), (534, 766)),
+        ):
+            draw.line(points, fill=(202, 211, 220), width=3, joint="curve")
 
     if head_visible:
         # Ears can be omitted from this layer and animated as separate ASCII sprites.
@@ -573,55 +618,59 @@ def _draw_cat(
             draw.polygon([(490, 315), (635, 145), (660, 376)], fill=fur_shadow)
             draw.polygon([(300, 330), (319, 202), (411, 320)], fill=inner_ear)
             draw.polygon([(536, 316), (627, 198), (638, 340)], fill=inner_ear)
-        draw.ellipse((255, 230, 675, 650), fill=fur, outline=(105, 121, 139), width=8)
-        draw.ellipse((278, 248, 648, 625), fill=fur_light)
+        # Slightly smaller head-to-body ratio and a softer, less circular cheek line.
+        draw.ellipse((270, 240, 660, 640), fill=fur, outline=(105, 121, 139), width=8)
+        draw.ellipse((288, 256, 642, 622), fill=fur_light)
 
-        # Soft forehead and cheek markings.
-        for x in (385, 455, 525):
-            draw.arc((x - 26, 270, x + 24, 390), 195, 335, fill=fur_shadow, width=7)
-        draw.ellipse((308, 481, 378, 532), fill=(222, 164, 169))
-        draw.ellipse((550, 481, 620, 532), fill=(222, 164, 169))
+        # Irregular forehead tufts and fine tabby-like shading, not repeated loops.
+        draw.arc((382, 268, 416, 369), 198, 326, fill=fur_shadow, width=6)
+        draw.arc((441, 259, 482, 371), 193, 330, fill=(145, 157, 170), width=6)
+        draw.arc((511, 272, 544, 369), 205, 333, fill=fur_shadow, width=6)
+        draw.line((410, 288, 422, 315, 419, 338), fill=(204, 211, 219), width=3)
+        draw.line((504, 288, 494, 315, 498, 338), fill=(204, 211, 219), width=3)
+        draw.ellipse((314, 481, 376, 528), fill=(222, 164, 169))
+        draw.ellipse((554, 481, 616, 528), fill=(222, 164, 169))
 
         # Smaller almond-shaped green eyes with a clear upper lid and vertical pupil.
         if eyes_open:
             eye_white = (232, 238, 230)
             iris = (76, 151, 105)
-            for cx in (388, 540):
+            for cx in (392, 538):
                 eye_shape = (
-                    (cx - 42, 451), (cx - 29, 414), (cx, 402),
-                    (cx + 29, 414), (cx + 42, 451),
-                    (cx + 27, 483), (cx, 493), (cx - 27, 483),
+                    (cx - 35, 448), (cx - 27, 421), (cx - 8, 411),
+                    (cx + 12, 411), (cx + 28, 422), (cx + 35, 448),
+                    (cx + 24, 473), (cx, 481), (cx - 25, 473),
                 )
                 draw.polygon(eye_shape, fill=eye_white, outline=(72, 88, 85))
-                draw.ellipse((cx - 27, 412, cx + 27, 484), fill=iris,
+                draw.ellipse((cx - 23, 416, cx + 23, 478), fill=iris,
                              outline=(35, 86, 62), width=3)
-                draw.ellipse((cx - 10, 414, cx + 10, 486), fill=dark)
-                draw.ellipse((cx - 16, 420, cx - 6, 432), fill=(255, 255, 255))
-                draw.ellipse((cx + 8, 456, cx + 15, 464), fill=(224, 240, 225))
-                draw.line((cx - 40, 448, cx - 28, 419, cx, 409,
-                           cx + 28, 419, cx + 40, 448),
-                          fill=(61, 75, 75), width=5)
+                draw.ellipse((cx - 8, 418, cx + 8, 480), fill=dark)
+                draw.ellipse((cx - 13, 423, cx - 5, 434), fill=(255, 255, 255))
+                draw.ellipse((cx + 7, 454, cx + 13, 461), fill=(224, 240, 225))
+                draw.line((cx - 34, 447, cx - 24, 424, cx, 413,
+                           cx + 25, 424, cx + 34, 447),
+                          fill=(61, 75, 75), width=4)
         else:
-            for cx in (388, 540):
-                draw.arc((cx - 41, 427, cx + 41, 493), 190, 350, fill=dark, width=7)
-                draw.line((cx - 29, 463, cx + 29, 463), fill=fur_shadow, width=4)
+            for cx in (392, 538):
+                draw.arc((cx - 35, 429, cx + 35, 482), 190, 350, fill=dark, width=6)
+                draw.line((cx - 24, 461, cx + 24, 461), fill=fur_shadow, width=3)
 
         # Soft muzzle pads, a small pink nose and delicate whisker follicles.
-        draw.ellipse((418, 520, 465, 567), fill=(235, 235, 229))
-        draw.ellipse((463, 520, 510, 567), fill=(235, 235, 229))
-        draw.ellipse((426, 530, 450, 551), fill=(245, 241, 234))
-        draw.ellipse((477, 530, 501, 551), fill=(245, 241, 234))
-        draw.polygon([(451, 532), (477, 532), (464, 549)], fill=(211, 121, 139))
+        draw.ellipse((421, 523, 463, 561), fill=(235, 235, 229))
+        draw.ellipse((465, 523, 507, 561), fill=(235, 235, 229))
+        draw.ellipse((428, 530, 449, 551), fill=(245, 241, 234))
+        draw.ellipse((479, 530, 500, 551), fill=(245, 241, 234))
+        draw.polygon([(451, 531), (477, 531), (464, 547)], fill=(211, 121, 139))
         for x, y in ((421, 540), (433, 552), (495, 540), (507, 552)):
             draw.ellipse((x - 2, y - 2, x + 2, y + 2), fill=(100, 111, 119))
-        draw.line((464, 553, 464, 579), fill=(89, 85, 91), width=5)
-        draw.arc((430, 559, 466, 594), 0, 110, fill=(89, 85, 91), width=4)
-        draw.arc((463, 559, 500, 594), 70, 180, fill=(89, 85, 91), width=4)
+        draw.line((464, 549, 464, 572), fill=(89, 85, 91), width=4)
+        draw.arc((434, 554, 466, 590), 0, 110, fill=(89, 85, 91), width=3)
+        draw.arc((462, 554, 494, 590), 70, 180, fill=(89, 85, 91), width=3)
         for side in (-1, 1):
             origin_x = 432 if side < 0 else 496
-            for offset in (-12, 9, 28):
+            for offset in (-9, 9, 26):
                 draw.line(
-                    (origin_x, 551 + offset, origin_x + side * 108, 535 + offset * 2),
+                    (origin_x, 546 + offset, origin_x + side * 82, 534 + offset * 2),
                     fill=(126, 139, 148),
                     width=2,
                 )
@@ -635,10 +684,19 @@ def _draw_cat(
         draw.ellipse((442, 643, 483, 689), fill=(241, 111, 119), outline=(255, 195, 177), width=3)
         draw.ellipse((454, 654, 473, 676), fill=(255, 207, 151))
 
-        # Chest patch and subtle fur tufts.
-        draw.ellipse((370, 735, 570, 967), fill=(220, 225, 231))
+        # A narrower chest bib and layered fur at the shoulder/neck transition.
+        draw.ellipse((389, 748, 551, 948), fill=(220, 225, 231))
         for x, y in ((335, 580), (365, 595), (580, 585), (605, 565)):
             draw.line((x - 12, y, x + 12, y + 13), fill=(148, 160, 173), width=4)
+        for points in (
+            ((318, 650), (337, 670), (344, 694)),
+            ((330, 699), (349, 716), (354, 738)),
+            ((612, 650), (592, 670), (586, 694)),
+            ((600, 699), (581, 716), (576, 738)),
+            ((372, 886), (386, 899), (389, 917)),
+            ((558, 886), (544, 899), (541, 917)),
+        ):
+            draw.line(points, fill=(180, 191, 201), width=3, joint="curve")
 
 
 def create_christmas_artwork(
