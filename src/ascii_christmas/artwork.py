@@ -339,8 +339,8 @@ def _draw_room_shell(draw: ImageDraw.ImageDraw) -> None:
     """Create the warm wall, skirting board, timber floor and rug of the room."""
     # Brighter, warm rose-plaster tones produce enough glyph density to read
     # as a lit interior wall after the image is converted to ASCII characters.
-    wall_top = np.array((116, 74, 77), dtype=np.float32)
-    wall_bottom = np.array((151, 92, 72), dtype=np.float32)
+    wall_top = np.array((145, 95, 98), dtype=np.float32)
+    wall_bottom = np.array((175, 111, 88), dtype=np.float32)
     for y in range(928):
         blend = y / 927
         color = tuple(
@@ -350,16 +350,16 @@ def _draw_room_shell(draw: ImageDraw.ImageDraw) -> None:
 
     # Very restrained wall-panelling lines remain visible around the tree.
     for x in (690, 830, 970):
-        draw.line((x, 65, x, 916), fill=(151, 91, 69), width=3)
-    draw.line((0, 74, 1080, 74), fill=(184, 116, 79), width=5)
+        draw.line((x, 65, x, 916), fill=(194, 126, 91), width=4)
+    draw.line((0, 74, 1080, 74), fill=(226, 155, 103), width=6)
 
     # A raised wooden skirting board separates the wall from the floor.
-    draw.rectangle((0, 925, 1079, 952), fill=(104, 57, 42))
-    draw.line((0, 927, 1079, 927), fill=(236, 166, 99), width=6)
+    draw.rectangle((0, 925, 1079, 952), fill=(126, 72, 49))
+    draw.line((0, 927, 1079, 927), fill=(248, 185, 116), width=7)
     draw.line((0, 950, 1079, 950), fill=(58, 32, 28), width=4)
 
-    floor_top = np.array((151, 96, 63), dtype=np.float32)
-    floor_bottom = np.array((108, 67, 48), dtype=np.float32)
+    floor_top = np.array((160, 106, 73), dtype=np.float32)
+    floor_bottom = np.array((126, 77, 53), dtype=np.float32)
     for y in range(953, 1056):
         blend = (y - 953) / 102
         color = tuple(
@@ -369,9 +369,9 @@ def _draw_room_shell(draw: ImageDraw.ImageDraw) -> None:
 
     # Floorboards converge gently toward the back wall.
     for y in (979, 1008, 1037):
-        draw.line((0, y, 1079, y), fill=(185, 125, 81), width=4)
+        draw.line((0, y, 1079, y), fill=(211, 147, 94), width=4)
     for x in range(-250, 1400, 150):
-        draw.line((540, 952, x, 1055), fill=(112, 67, 48), width=3)
+        draw.line((540, 952, x, 1055), fill=(137, 82, 54), width=3)
 
     # The cat sits on a soft burgundy rug, visibly inside the room.
     draw.ellipse(
@@ -465,6 +465,44 @@ def _draw_curtains(draw: ImageDraw.ImageDraw) -> None:
     for cx, cy in ((82, 483), (590, 483)):
         draw.ellipse((cx - 9, cy - 9, cx + 9, cy + 9), fill=(235, 190, 124))
 
+
+
+
+def _draw_wall_sconce(
+    draw: ImageDraw.ImageDraw,
+    lights: list[tuple[int, int, RGBColor, int]],
+) -> None:
+    """Add a small warm wall lamp to make the living-room setting feel lit."""
+    cx, cy = 700, 278
+    lights.append((cx, cy + 10, (255, 190, 118), 54))
+    draw.rounded_rectangle(
+        (cx - 11, cy - 34, cx + 11, cy + 28),
+        radius=6,
+        fill=(111, 65, 43),
+        outline=(227, 166, 100),
+        width=4,
+    )
+    draw.polygon(
+        (
+            (cx - 30, cy - 12),
+            (cx + 30, cy - 12),
+            (cx + 19, cy - 43),
+            (cx - 19, cy - 43),
+        ),
+        fill=(202, 126, 72),
+        outline=(245, 188, 118),
+    )
+    draw.ellipse(
+        (cx - 16, cy - 20, cx + 16, cy + 7),
+        fill=(255, 225, 167),
+        outline=(255, 244, 211),
+        width=3,
+    )
+    draw.line(
+        (cx - 8, cy + 27, cx + 8, cy + 27),
+        fill=(246, 191, 122),
+        width=4,
+    )
 
 def _draw_radiator(draw: ImageDraw.ImageDraw) -> None:
     """Add a low radiator beneath the sill to reinforce the indoor setting."""
@@ -614,6 +652,7 @@ def create_christmas_artwork(
     _draw_window_trim(draw)
     _draw_curtains(draw)
     _draw_radiator(draw)
+    _draw_wall_sconce(draw, lights)
 
     _draw_tree(draw, lights, rng)
     image = _draw_glows(image, lights)
@@ -652,10 +691,10 @@ def create_christmas_artwork(
     # the warm wall, while the lower portrait area continues as timber flooring.
     # Carry enough warm midtone into the portrait margins so they remain
     # visibly part of the room once the source image is rendered as ASCII.
-    wall_top = np.array((111, 69, 74), dtype=np.float32)
-    wall_bottom = np.array((139, 84, 74), dtype=np.float32)
-    floor_top = np.array((117, 72, 50), dtype=np.float32)
-    floor_bottom = np.array((145, 88, 55), dtype=np.float32)
+    wall_top = np.array((142, 92, 98), dtype=np.float32)
+    wall_bottom = np.array((169, 108, 91), dtype=np.float32)
+    floor_top = np.array((140, 88, 61), dtype=np.float32)
+    floor_bottom = np.array((164, 103, 65), dtype=np.float32)
     scene_bottom = scene_y + SCENE_SIZE[1]
     for y in range(BASE_SIZE[1]):
         if y < scene_y:
@@ -674,18 +713,18 @@ def create_christmas_artwork(
 
     # Subtle wall panelling and a ceiling cornice make the upper negative space
     # feel like part of the same living room instead of a black letterbox.
-    portrait_draw.line((0, 54, BASE_SIZE[0], 54), fill=(224, 153, 101), width=6)
-    portrait_draw.line((0, 74, BASE_SIZE[0], 74), fill=(137, 79, 68), width=4)
+    portrait_draw.line((0, 54, BASE_SIZE[0], 54), fill=(246, 180, 119), width=7)
+    portrait_draw.line((0, 74, BASE_SIZE[0], 74), fill=(164, 99, 78), width=4)
     for x in (74, 350, 720, 1006):
-        portrait_draw.line((x, 86, x, scene_y - 22), fill=(164, 98, 79), width=4)
+        portrait_draw.line((x, 86, x, scene_y - 22), fill=(190, 119, 89), width=4)
 
     # Extend floorboard seams beyond the lower edge of the scene.
     for y in (1570, 1675, 1780, 1885):
-        portrait_draw.line((0, y, BASE_SIZE[0], y), fill=(187, 117, 71), width=4)
+        portrait_draw.line((0, y, BASE_SIZE[0], y), fill=(205, 132, 79), width=4)
     for x in (150, 390, 650, 900):
         portrait_draw.line(
             (540, scene_bottom, x, BASE_SIZE[1]),
-            fill=(107, 64, 45),
+            fill=(126, 76, 49),
             width=4,
         )
     portrait.paste(image, (0, scene_y))
