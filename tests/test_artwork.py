@@ -96,6 +96,24 @@ def test_body_can_be_rendered_as_an_independent_layer():
     assert with_body.tobytes() != without_body.tobytes()
 
 
+def test_cat_head_has_a_more_compact_outline():
+    full = create_christmas_artwork(seed=17)
+    headless = create_christmas_artwork(seed=17, head_visible=False)
+    # This point was inside the former oversized cheek, but is now outside
+    # the smaller feline head silhouette.
+    assert full.getpixel((265, 432 + 440)) == headless.getpixel((265, 432 + 440))
+
+
+def test_cat_has_slimmer_forelegs_and_layered_grey_fur():
+    artwork = np.asarray(create_christmas_artwork(seed=17))
+    torso = artwork[432 + 610:432 + 960, 270:700]
+    unique_tones = np.unique(torso.reshape(-1, 3), axis=0)
+
+    assert len(unique_tones) > 24
+    assert int(artwork[432 + 980, 365].mean()) > 185
+    assert int(artwork[432 + 980, 565].mean()) > 185
+
+
 def test_cat_face_has_distinct_muzzle_pads_and_natural_eye_details():
     artwork = np.asarray(create_christmas_artwork(seed=17))
     left_muzzle = artwork[432 + 525, 440]
