@@ -428,8 +428,8 @@ def _prepare_head_layers(
         return round(x * sx), round((scene_y + y) * sy)
 
     ellipse = (
-        round(255 * sx), round((scene_y + 230) * sy),
-        round(675 * sx), round((scene_y + 650) * sy),
+        round(270 * sx), round((scene_y + 240) * sy),
+        round(660 * sx), round((scene_y + 640) * sy),
     )
     mask_draw.ellipse(ellipse, fill=255)
     head_mask = mask.crop(box)
@@ -469,13 +469,13 @@ def _prepare_ascii_ear_sprites(
 
     specs = (
         (
-            ((275, 360), (305, 155), (444, 315)),
-            ((300, 330), (319, 202), (411, 320)),
+            ((278, 360), (313, 177), (444, 315)),
+            ((302, 330), (322, 220), (411, 320)),
             (384, 260),
         ),
         (
-            ((490, 315), (635, 145), (660, 376)),
-            ((536, 316), (627, 198), (638, 340)),
+            ((490, 315), (628, 167), (660, 376)),
+            ((536, 316), (619, 214), (638, 340)),
             (548, 260),
         ),
     )
@@ -570,8 +570,8 @@ def _prepare_ascii_body_sprite(
     # tail out of the sprite. Its lower edge includes both front paws.
     mask_draw.ellipse(
         (
-            round(244 * sx), round((scene_y + 509) * sy),
-            round(716 * sx), round((scene_y + 1060) * sy),
+            round(235 * sx), round((scene_y + 505) * sy),
+            round(725 * sx), round((scene_y + 1060) * sy),
         ),
         fill=255,
     )
