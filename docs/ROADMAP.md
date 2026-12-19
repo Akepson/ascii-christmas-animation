@@ -49,8 +49,10 @@ The project is built incrementally. Each phase should be testable before the nex
 
 - [x] Increase greeting size and support a scalable cross-platform font fallback
 - [x] Soften CRT scanlines and vignette to preserve room midtones and ASCII readability
-- [x] Personalize the greeting as “Merry Christmas my Doudounee”
+- [x] Personalize the greeting as “Merry Christmas Erica”
 - [x] Improve tree brightness, ornament colours and glow
+- [x] Refine cat head-to-body ratio, foreleg shape, fur texture and ear length
+- [x] Reduce CRT scanlines/noise/vignette for clearer colours
 - [ ] Compare timing, framing and effects against the reference video in detail
 - [x] Increase the moonlit town and window contrast without washing out the ASCII cat
 - [ ] Tune final scene timing and particle density after the reference-recreation work
@@ -76,7 +78,7 @@ The project is built incrementally. Each phase should be testable before the nex
 - [x] Add the small “mew” moment / mouth expression from the reference
 - [x] Animate the string of colourful lights near the cat’s paws/body
 - [x] Add seven staggered, rising ASCII-glyph hearts in three sizes around the cat and tree
-- [x] Reveal “Merry Christmas my Doudounee” progressively as luminous ASCII glyphs
+- [x] Reveal “Merry Christmas Erica” one complete ASCII character at a time
 - [x] Preserve the full-screen composition and final fade to black
 - [x] Keep the source-code panel, Instagram logo, handle and branded outro excluded
 
