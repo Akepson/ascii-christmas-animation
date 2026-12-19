@@ -43,7 +43,7 @@ The project is built incrementally. Each phase should be testable before the nex
 - [ ] Validate a full 1080 × 1920, 60 FPS, 18-second master render on the target Mac
 - [x] Set 60 FPS as the default in the animation configuration and render CLI
 - [ ] Measure render time and peak memory use on the target machine
-- [ ] Decide whether to reproduce the reference soundtrack or create original audio
+- [x] Support a local user-supplied soundtrack, trim/volume/fade controls and AAC muxing (keep the audio file out of Git)
 
 ## Phase 6 — Initial visual polish
 
@@ -70,11 +70,12 @@ The project is built incrementally. Each phase should be testable before the nex
 - [x] Add ongoing tree-light twinkle, red ornaments, gift boxes, ornament glints and warm light halos
 - [x] Animate the cat waking up with sleepy/closed eyes, head tilt, eyes opening and natural blinks
 - [x] Add a waking head tilt and a tapered ASCII-glyph tail that stays attached to the body while swaying
-- [x] Add a subtle chest-breathing pulse\n- [x] Render the tail with the same ASCII character grid and font as the cat body
+- [x] Add a subtle chest-breathing pulse
+- [x] Render the tail with the same ASCII character grid and font as the cat body
 - [x] Animate the left and right ears as independent ASCII sprites with soft sway and alert flicks
 - [x] Separate the ASCII torso and paws into a gently bobbing idle layer
 - [x] Add a three-depth snowfall field and independently pulsing tree-light cores
-- [ ] Add a more visible full-body bob/idle movement
+- [x] Add a restrained shoulder/torso/paw idle movement with the independent ASCII body layer
 - [x] Add the small “mew” moment / mouth expression from the reference
 - [x] Animate the string of colourful lights near the cat’s paws/body
 - [x] Add seven staggered, rising ASCII-glyph hearts in three sizes around the cat and tree
