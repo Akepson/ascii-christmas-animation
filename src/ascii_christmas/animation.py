@@ -22,7 +22,9 @@ from ascii_christmas.particle_engine import (
 from ascii_christmas.renderer import render_ascii_image
 
 RGBColor = tuple[int, int, int]
-GREETING_TEXT = "Merry Christmas my Doudounee"
+GREETING_TEXT = "Merry Christmas Erica"
+GREETING_LETTER_INTERVAL = 0.105
+GREETING_INITIAL_DELAY = 0.12
 
 # (x, starting_y, ending_y, sprite_index, opacity, stagger_seconds)
 # Keep hearts around the cat and tree, away from the top-line greeting.
@@ -246,8 +248,8 @@ def _render_ascii_mask(
 
 def _prepare_ascii_greeting(
     config: AnimationConfig,
-) -> tuple[Image.Image, Image.Image, tuple[int, int, int, int]]:
-    """Build the personalized greeting from the same ASCII grid as the cat."""
+) -> tuple[Image.Image, Image.Image, tuple[int, int, int, int], tuple[int, ...]]:
+    """Build the personalized greeting and per-character reveal boundaries."""
     width, height = config.canvas_size
     mask = Image.new("L", config.canvas_size, 0)
     draw = ImageDraw.Draw(mask)
@@ -308,7 +310,20 @@ def _prepare_ascii_greeting(
     )
     glow = Image.new("RGBA", config.canvas_size, (255, 185, 112, 0))
     glow.putalpha(glow_alpha.point(lambda value: round(value * 0.68)))
-    return ascii_text, glow, bounds
+
+    # Map each source-font character edge onto the rendered ASCII glyph layer.
+    # This reveals whole characters in sequence instead of wiping across pixels.
+    letter_boundaries: list[int] = []
+    previous_edge = bounds[0]
+    for character_index in range(1, len(GREETING_TEXT) + 1):
+        source_edge = x + round(font.getlength(GREETING_TEXT[:character_index]))
+        fraction = min(1.0, max(0.0, (source_edge - x) / max(1, text_width)))
+        target_edge = bounds[0] + round(fraction * (bounds[2] - bounds[0]))
+        target_edge = min(bounds[2], max(previous_edge + 1, target_edge))
+        letter_boundaries.append(target_edge)
+        previous_edge = target_edge
+    letter_boundaries[-1] = bounds[2]
+    return ascii_text, glow, bounds, tuple(letter_boundaries)
 
 
 def _prepare_ascii_heart_sprite(
@@ -1166,6 +1181,21 @@ def _body_breath_overlay(
     return overlay
 
 
+def _greeting_visible_character_count(
+    time_seconds: float,
+    start_seconds: float,
+    character_count: int,
+) -> int:
+    """Return how many greeting characters should have appeared by this frame."""
+    elapsed = time_seconds - start_seconds - GREETING_INITIAL_DELAY
+    if elapsed < 0:
+        return 0
+    return min(
+        character_count,
+        1 + int(elapsed / GREETING_LETTER_INTERVAL),
+    )
+
+
 def _add_greeting(
     image: Image.Image,
     time_seconds: float,
@@ -1174,6 +1204,7 @@ def _add_greeting(
     ascii_greeting: Image.Image,
     ascii_glow: Image.Image,
     greeting_bounds: tuple[int, int, int, int],
+    greeting_letter_boundaries: tuple[int, ...],
     heart_sprites: tuple[Image.Image, Image.Image, Image.Image],
 ) -> Image.Image:
     """Reveal an ASCII greeting and drifting ASCII hearts over the scene."""
@@ -1181,7 +1212,7 @@ def _add_greeting(
         return image
 
     fade_in = _smoothstep(
-        (time_seconds - config.greeting_start_seconds) / 0.55
+        (time_seconds - config.greeting_start_seconds) / 0.28
     )
     greeting_end = min(
         config.duration_seconds - 1.0,
@@ -1196,11 +1227,16 @@ def _add_greeting(
         return image
 
     width, height = image.size
-    text_progress = _smoothstep(
-        (time_seconds - config.greeting_start_seconds - 0.15) / 1.25
-    )
     left, top, right, bottom = greeting_bounds
-    reveal_right = left + round((right - left) * text_progress)
+    visible_characters = _greeting_visible_character_count(
+        time_seconds,
+        config.greeting_start_seconds,
+        len(greeting_letter_boundaries),
+    )
+    reveal_right = (
+        greeting_letter_boundaries[visible_characters - 1]
+        if visible_characters else left
+    )
 
     text_alpha = ascii_greeting.getchannel("A").point(
         lambda value: round(value * opacity)
@@ -1291,7 +1327,9 @@ def iter_animation_frames(
         columns=config.ascii_columns,
         font_size=config.ascii_font_size,
     )
-    ascii_greeting, ascii_glow, greeting_bounds = _prepare_ascii_greeting(config)
+    ascii_greeting, ascii_glow, greeting_bounds, greeting_letter_boundaries = (
+        _prepare_ascii_greeting(config)
+    )
     heart_sprites = _prepare_ascii_heart_sprites(config)
     crt_processor = (
         CRTProcessor(config.canvas_size, crt_config, seed=config.seed)
@@ -1366,6 +1404,7 @@ def iter_animation_frames(
                 ascii_greeting=ascii_greeting,
                 ascii_glow=ascii_glow,
                 greeting_bounds=greeting_bounds,
+                greeting_letter_boundaries=greeting_letter_boundaries,
                 heart_sprites=heart_sprites,
             )
 
