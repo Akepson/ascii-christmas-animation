@@ -11,6 +11,7 @@ from ascii_christmas.animation import (
     GREETING_TEXT,
     GREETING_HEART_LAYOUT,
     _ear_flick_angle,
+    _greeting_visible_character_count,
     _prepare_ascii_body_sprite,
     _body_idle_pose,
     _prepare_ascii_ear_sprites,
@@ -40,7 +41,7 @@ def test_greeting_font_fallback_scales_to_a_readable_size():
 
 
 def test_personalized_greeting_text_fits_the_portrait_canvas():
-    assert GREETING_TEXT == "Merry Christmas my Doudounee"
+    assert GREETING_TEXT == "Merry Christmas Erica"
 
     font = _fit_greeting_font(GREETING_TEXT, canvas_width=1080, preferred_size=99)
 
@@ -60,7 +61,7 @@ def test_personalized_greeting_and_hearts_are_ascii_glyph_layers():
         greeting_start_seconds=0.5,
         fade_start_seconds=1.5,
     )
-    greeting, glow, bounds = _prepare_ascii_greeting(config)
+    greeting, glow, bounds, letter_boundaries = _prepare_ascii_greeting(config)
     hearts = _prepare_ascii_heart_sprites(config)
 
     greeting_alpha = np.asarray(greeting.getchannel("A"))
@@ -69,6 +70,12 @@ def test_personalized_greeting_and_hearts_are_ascii_glyph_layers():
     assert np.count_nonzero(greeting_alpha) > 250
     assert len(np.unique(greeting_alpha)) > 8
     assert glow.getchannel("A").getbbox() is not None
+    assert len(letter_boundaries) == len(GREETING_TEXT)
+    assert letter_boundaries[-1] == bounds[2]
+    assert all(
+        left < right
+        for left, right in zip((bounds[0], *letter_boundaries[:-1]), letter_boundaries)
+    )
 
     assert len(hearts) == 3
     for heart in hearts:
@@ -76,6 +83,16 @@ def test_personalized_greeting_and_hearts_are_ascii_glyph_layers():
         assert heart_alpha.max() > 0
         assert np.count_nonzero(heart_alpha) > 50
         assert len(np.unique(heart_alpha)) > 5
+
+
+def test_greeting_streams_one_character_at_a_time():
+    count = len(GREETING_TEXT)
+
+    assert GREETING_TEXT == "Merry Christmas Erica"
+    assert _greeting_visible_character_count(9.9, 10.0, count) == 0
+    assert _greeting_visible_character_count(10.2, 10.0, count) == 1
+    assert _greeting_visible_character_count(10.2 + 5 * 0.105, 10.0, count) == 6
+    assert _greeting_visible_character_count(13.0, 10.0, count) == count
 
 
 def test_greeting_has_seven_staggered_hearts_around_the_cat():
