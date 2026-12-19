@@ -12,10 +12,10 @@ from PIL import Image
 class CRTConfig:
     """Subtle CRT-style treatment that keeps the scene readable."""
 
-    scanline_strength: float = 0.02
+    scanline_strength: float = 0.012
     scanline_spacing: int = 3
-    noise_amplitude: int = 2
-    vignette_strength: float = 0.035
+    noise_amplitude: int = 1
+    vignette_strength: float = 0.025
 
     def __post_init__(self) -> None:
         if not 0 <= self.scanline_strength <= 0.8:
