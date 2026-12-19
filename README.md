@@ -10,7 +10,7 @@ The repository includes:
 
 - An ASCII renderer for monochrome and coloured PNG previews.
 - A deterministic particle engine that samples visible image pixels and attracts particles toward their targets.
-- A procedural cat, moonlit winter window, snowy town and Christmas-tree scene composed on a full-height portrait canvas.
+- A procedural cat, moonlit winter window, snowy town, warm lit living room and Christmas-tree scene composed on a full-height portrait canvas.
 - Open and closed eye states for the cat.
 - A reference-inspired timeline with a traced light-spark intro, falling window snow, twinkling tree lights, a separately animated waking cat, floating hearts, progressive greeting and final fade.
 - Configurable CRT post-processing with scanlines, subtle frame-seeded noise and vignette.
