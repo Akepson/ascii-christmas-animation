@@ -98,8 +98,8 @@ def test_body_can_be_rendered_as_an_independent_layer():
 
 def test_cat_face_has_distinct_muzzle_pads_and_natural_eye_details():
     artwork = np.asarray(create_christmas_artwork(seed=17))
-    left_muzzle = artwork[432 + 540, 432]
-    right_muzzle = artwork[432 + 540, 495]
+    left_muzzle = artwork[432 + 525, 440]
+    right_muzzle = artwork[432 + 525, 484]
     nose = artwork[432 + 540, 464]
 
     assert int(left_muzzle.mean()) > 180
