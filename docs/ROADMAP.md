@@ -88,3 +88,5 @@ The project is built incrementally. Each phase should be testable before the nex
 - Branded social outro
 
 - [x] Support optional local audio track muxing in the render CLI
+
+- [x] Add a warm wall sconce and lift portrait-margin lighting for better ASCII readability
