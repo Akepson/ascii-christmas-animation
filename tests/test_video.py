@@ -159,10 +159,12 @@ def test_mux_audio_track_adds_aac_without_reencoding_video(tmp_path):
 )
 def test_mux_audio_track_rejects_invalid_settings(tmp_path, kwargs, message):
     with pytest.raises(ValueError, match=message):
+        settings = {"duration": 1.0}
+        settings.update(kwargs)
         mux_audio_track(
             tmp_path / "missing.mp4",
             tmp_path / "missing.wav",
-            **kwargs,
+            **settings,
         )
 
 
