@@ -81,13 +81,13 @@ ascii-christmas-render \
 The default quality is set to 6/10 for a smaller H.264 file with a good visual balance; raise it toward 10 for maximum quality or lower it for a smaller file. Use `--no-crt` to disable scanlines, noise and vignette. The renderer streams one frame at a time into FFmpeg rather than retaining the whole animation in memory. To add a local audio file, use `--audio`; optional `--audio-volume`, `--audio-fade-in` and `--audio-fade-out` controls are also available. Audio assets are supplied locally and are not stored in the public repository.
 
 ~~~bash
-ascii-christmas-render \\
-  --output output/christmas-animation-with-music.mp4 \\
-  --width 1080 \\
-  --height 1920 \\
-  --fps 60 \\
-  --duration 18 \\
-  --audio path/to/your-music.m4a \\
+ascii-christmas-render \
+  --output output/christmas-animation-with-music.mp4 \
+  --width 1080 \
+  --height 1920 \
+  --fps 60 \
+  --duration 18 \
+  --audio path/to/your-music.m4a \
   --audio-volume 1.0
 ~~~
 
