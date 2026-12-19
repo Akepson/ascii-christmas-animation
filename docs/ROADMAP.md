@@ -86,3 +86,5 @@ The project is built incrementally. Each phase should be testable before the nex
 - Instagram logo
 - Social-media handle
 - Branded social outro
+
+- [x] Support optional local audio track muxing in the render CLI
