@@ -1,8 +1,12 @@
 from PIL import Image
 import inspect
+import subprocess
+import wave
+
+import numpy as np
 import pytest
 
-from ascii_christmas.video import export_mp4
+from ascii_christmas.video import export_mp4, mux_audio_track
 
 
 def test_h264_export_uses_balanced_quality_by_default():
@@ -94,3 +98,78 @@ def test_fullscreen_animation_frames_can_be_streamed_directly_to_mp4(tmp_path):
     assert result.frame_count == config.frame_count
     assert result.size == config.canvas_size
     assert result.path.is_file()
+
+
+
+def test_mux_audio_track_adds_aac_without_reencoding_video(tmp_path):
+    pytest.importorskip("imageio_ffmpeg")
+
+    video_path = tmp_path / "silent.mp4"
+    audio_path = tmp_path / "source.wav"
+    result = export_mp4(_sample_frames(), video_path, fps=4, quality=5)
+
+    sample_rate = 44100
+    with wave.open(str(audio_path), "wb") as track:
+        track.setnchannels(1)
+        track.setsampwidth(2)
+        track.setframerate(sample_rate)
+        track.writeframes(np.zeros(sample_rate, dtype=np.int16).tobytes())
+
+    output = mux_audio_track(
+        result.path,
+        audio_path,
+        duration=1.0,
+        volume=0.9,
+        fade_in=0.1,
+        fade_out=0.2,
+    )
+
+    assert output == video_path
+    assert output.stat().st_size > 1000
+    import imageio_ffmpeg
+
+    probe = subprocess.run(
+        [
+            imageio_ffmpeg.get_ffmpeg_exe(),
+            "-hide_banner",
+            "-i",
+            str(output),
+            "-f",
+            "null",
+            "-",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert "Video: h264" in probe.stderr
+    assert "Audio: aac" in probe.stderr
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"duration": 0}, "duration"),
+        ({"volume": -0.1}, "volume"),
+        ({"volume": 4.1}, "volume"),
+        ({"fade_in": -0.1}, "fade_in"),
+        ({"fade_out": -0.1}, "fade_out"),
+        ({"duration": 1.0, "fade_in": 0.8, "fade_out": 0.4}, "cannot exceed"),
+    ],
+)
+def test_mux_audio_track_rejects_invalid_settings(tmp_path, kwargs, message):
+    with pytest.raises(ValueError, match=message):
+        mux_audio_track(
+            tmp_path / "missing.mp4",
+            tmp_path / "missing.wav",
+            **kwargs,
+        )
+
+
+def test_mux_audio_track_requires_existing_input_files(tmp_path):
+    with pytest.raises(FileNotFoundError, match="video file"):
+        mux_audio_track(
+            tmp_path / "missing.mp4",
+            tmp_path / "missing.wav",
+            duration=1.0,
+        )
