@@ -96,6 +96,18 @@ def test_body_can_be_rendered_as_an_independent_layer():
     assert with_body.tobytes() != without_body.tobytes()
 
 
+def test_cat_face_has_distinct_muzzle_pads_and_natural_eye_details():
+    artwork = np.asarray(create_christmas_artwork(seed=17))
+    left_muzzle = artwork[432 + 540, 432]
+    right_muzzle = artwork[432 + 540, 495]
+    nose = artwork[432 + 540, 464]
+
+    assert int(left_muzzle.mean()) > 180
+    assert int(right_muzzle.mean()) > 180
+    assert int(nose[0]) > int(nose[1])
+    assert int(nose[2]) > int(nose[1])
+
+
 def test_tail_can_be_rendered_as_an_independent_layer():
     with_tail = create_christmas_artwork((360, 640), tail_visible=True)
     without_tail = create_christmas_artwork((360, 640), tail_visible=False)
