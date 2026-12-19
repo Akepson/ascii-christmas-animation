@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,7 +28,7 @@ def export_mp4(
     output: str | Path,
     *,
     fps: float = 30,
-    quality: int = 8,
+    quality: int = 6,
     codec: str = "libx264",
 ) -> VideoExportResult:
     """Encode RGB frames into an H.264 MP4 without buffering the full video.
@@ -134,3 +135,121 @@ def _send_frame(writer, frame: Image.Image, expected_size: tuple[int, int]) -> N
         )
     pixels = np.asarray(frame.convert("RGB"), dtype=np.uint8)
     writer.send(np.ascontiguousarray(pixels))
+
+
+
+def mux_audio_track(
+    video: str | Path,
+    audio: str | Path,
+    *,
+    duration: float,
+    volume: float = 1.0,
+    fade_in: float = 0.0,
+    fade_out: float = 0.0,
+) -> Path:
+    """Mux a user-supplied audio track into an MP4 without re-encoding video.
+
+    The audio is trimmed to the requested duration, optionally volume-adjusted
+    and faded, then encoded as AAC. The operation replaces the input video only
+    after FFmpeg succeeds, so a failed mux never destroys the silent render.
+    """
+    if not np.isfinite(duration) or duration <= 0:
+        raise ValueError("duration must be finite and greater than zero")
+    if not np.isfinite(volume) or not 0 <= volume <= 4:
+        raise ValueError("volume must be finite and between 0 and 4")
+    if not np.isfinite(fade_in) or fade_in < 0:
+        raise ValueError("fade_in must be finite and non-negative")
+    if not np.isfinite(fade_out) or fade_out < 0:
+        raise ValueError("fade_out must be finite and non-negative")
+    if fade_in + fade_out > duration:
+        raise ValueError("fade_in plus fade_out cannot exceed duration")
+
+    video_path = Path(video)
+    audio_path = Path(audio)
+    if not video_path.is_file():
+        raise FileNotFoundError(f"video file does not exist: {video_path}")
+    if not audio_path.is_file():
+        raise FileNotFoundError(f"audio file does not exist: {audio_path}")
+    if video_path.resolve() == audio_path.resolve():
+        raise ValueError("video and audio inputs must be different files")
+    if video_path.suffix.lower() != ".mp4":
+        raise ValueError("video path must use the .mp4 extension")
+
+    try:
+        import imageio_ffmpeg
+    except ImportError as error:
+        raise RuntimeError(
+            "Audio muxing requires the optional video dependencies. "
+            "Install them with: pip install -e '.[video]'"
+        ) from error
+
+    filters = [f"atrim=duration={duration:.6f}", "asetpts=PTS-STARTPTS"]
+    if volume != 1.0:
+        filters.append(f"volume={volume:.6f}")
+    if fade_in > 0:
+        filters.append(f"afade=t=in:st=0:d={fade_in:.6f}")
+    if fade_out > 0:
+        fade_start = max(0.0, duration - fade_out)
+        filters.append(
+            f"afade=t=out:st={fade_start:.6f}:d={fade_out:.6f}"
+        )
+
+    file_descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{video_path.stem}.audio.",
+        suffix=".mp4",
+        dir=video_path.parent,
+    )
+    os.close(file_descriptor)
+    temporary_path = Path(temporary_name)
+
+    command = [
+        imageio_ffmpeg.get_ffmpeg_exe(),
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-i",
+        str(video_path),
+        "-i",
+        str(audio_path),
+        "-map",
+        "0:v:0",
+        "-map",
+        "1:a:0",
+        "-c:v",
+        "copy",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "192k",
+        "-ar",
+        "44100",
+        "-ac",
+        "2",
+        "-af",
+        ",".join(filters),
+        "-t",
+        f"{duration:.6f}",
+        "-movflags",
+        "+faststart",
+        str(temporary_path),
+    ]
+    try:
+        completed = subprocess.run(
+            command,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=max(60.0, duration * 8.0),
+        )
+        if completed.returncode != 0:
+            details = completed.stderr.strip()[-3000:]
+            raise RuntimeError(f"FFmpeg audio mux failed: {details}")
+        if not temporary_path.is_file() or temporary_path.stat().st_size == 0:
+            raise RuntimeError("FFmpeg did not produce an audio-enabled MP4")
+        os.replace(temporary_path, video_path)
+    except Exception:
+        temporary_path.unlink(missing_ok=True)
+        raise
+
+    return video_path

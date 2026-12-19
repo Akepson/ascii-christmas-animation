@@ -29,6 +29,10 @@ Thumbs.db
 output/*
 !output/.gitkeep
 
+# Local audio and reference media (never commit personal tracks)
+assets/*
+!assets/.gitkeep
+
 # Local environment
 .env
 .env.*
